@@ -45,12 +45,32 @@ runSuite('Gears Physics', [
     assertNear(res.omegaIdler, -60, 1e-6);
     assertNear(res.pitchVelocityRatio, 1.0, 1e-6);
   }],
-  ['stepGearAngles advances idler phase in 3-gear-idler mode and wraps cleanly', () => {
+  ['stepGearAngles advances idler phase in 3-gear-idler mode continuously', () => {
     const res = computeGearTrain({ mode: '3-gear-idler', N1: 16, N2: 32, NIdler: 24, omega1: 60, torque1: 10, efficiency: 100 });
     const next = stepGearAngles({ phi1: 0, phiIdler: 0, phi2: 0 }, res, 0.25);
     assertNear(next.phi1, Math.PI / 2, 1e-6);
     assertNear(next.phiIdler, -Math.PI / 3, 1e-6);
     assertNear(next.phi2, Math.PI / 4, 1e-6);
+  }],
+  ['stepGearAngles advances continuously past 2*PI without snapping derived phases', () => {
+    const res = computeGearTrain({ mode: '3-gear-idler', N1: 16, NIdler: 20, N2: 32, omega1: 60, torque1: 10, efficiency: 95 });
+    let angles = { phi1: 0, phiIdler: 0, phi2: 0 };
+    // Step 1.25 s (75 steps of 1/60s) -> 1.25 revolutions of driver (2.5*PI)
+    const dt = 1 / 60;
+    let prevDerived2 = 0;
+    let prevDerivedIdler = 0;
+    for (let i = 0; i < 75; i += 1) {
+      angles = stepGearAngles(angles, res, dt);
+      const derivedIdler = angles.phi1 * (res.N1 / res.NIdler);
+      const derived2 = angles.phi1 * (res.N1 / res.N2);
+      assertTrue(Math.abs(derivedIdler - prevDerivedIdler) < 0.2, 'idler phase jumped');
+      assertTrue(Math.abs(derived2 - prevDerived2) < 0.2, 'driven phase jumped');
+      prevDerivedIdler = derivedIdler;
+      prevDerived2 = derived2;
+    }
+    assertNear(angles.phi1, 2.5 * Math.PI, 1e-6);
+    assertNear(angles.phi1 * (res.N1 / res.N2), 1.25 * Math.PI, 1e-6);
+    assertNear(angles.phi2, 1.25 * Math.PI, 1e-6);
   }],
 ]);
 

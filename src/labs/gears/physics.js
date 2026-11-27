@@ -2,7 +2,6 @@
 // Pure deterministic gear train physics (2-gear and 3-gear-idler).
 // Zero references to window, document, or Canvas for headless jsc -m testing.
 
-const TAU = Math.PI * 2;
 const RPM_TO_RAD_PER_SEC = Math.PI / 30;
 
 function clamp(value, min, max, fallback) {
@@ -17,12 +16,6 @@ function clampInt(value, min, max, fallback) {
 
 function normalizeZero(value) {
   return value === 0 ? 0 : value;
-}
-
-function wrapSignedAngle(angle) {
-  if (!Number.isFinite(angle)) return 0;
-  const wrapped = angle % TAU;
-  return normalizeZero(wrapped);
 }
 
 /**
@@ -114,8 +107,8 @@ export function stepGearAngles(angles = {}, result = {}, dt = 0) {
   const w2 = Number.isFinite(Number(result.omega2)) ? Number(result.omega2) : 0;
 
   return {
-    phi1: wrapSignedAngle(p1 + w1 * RPM_TO_RAD_PER_SEC * safeDt),
-    phiIdler: wrapSignedAngle(pIdler + wIdler * RPM_TO_RAD_PER_SEC * safeDt),
-    phi2: wrapSignedAngle(p2 + w2 * RPM_TO_RAD_PER_SEC * safeDt),
+    phi1: normalizeZero(p1 + w1 * RPM_TO_RAD_PER_SEC * safeDt),
+    phiIdler: normalizeZero(pIdler + wIdler * RPM_TO_RAD_PER_SEC * safeDt),
+    phi2: normalizeZero(p2 + w2 * RPM_TO_RAD_PER_SEC * safeDt),
   };
 }
