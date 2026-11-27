@@ -1,0 +1,87 @@
+// tests/physics.test.js
+// Unified headless & browser test runner entry point importing all suites + registry invariants.
+
+import './core.test.js';
+import './gears.test.js';
+import './torque.test.js';
+import './hydraulics.test.js';
+import './waves.test.js';
+
+import { runSuite, assertEqual, assertTrue } from './assert.js';
+import { DEPTH_TIERS } from '../src/core/depth.js';
+import {
+  LAB_CATEGORIES,
+  LABS,
+  getLabById,
+  filterLabsByCategory,
+} from '../src/labs/registry.js';
+
+runSuite('Lab Registry Invariants', [
+  ['LAB_CATEGORIES defines all, engineering, and science entries', () => {
+    assertTrue(Array.isArray(LAB_CATEGORIES), 'LAB_CATEGORIES must be an array');
+    const ids = LAB_CATEGORIES.map((c) => c.id);
+    assertEqual(ids.join(','), 'all,engineering,science');
+    for (const cat of LAB_CATEGORIES) {
+      assertTrue(typeof cat.label === 'string' && cat.label.length > 0, `missing label on category ${cat.id}`);
+    }
+  }],
+  ['LABS registers all 4 v1 labs with unique IDs and valid categories', () => {
+    assertEqual(LABS.length, 4);
+    const ids = LABS.map((lab) => lab.id);
+    assertEqual(new Set(ids).size, LABS.length, 'lab IDs must be unique');
+    assertEqual(ids.join(','), 'gears,torque,hydraulics,waves');
+
+    const validCategories = new Set(['engineering', 'science']);
+    for (const lab of LABS) {
+      assertTrue(validCategories.has(lab.category), `invalid category on ${lab.id}`);
+      assertTrue(typeof lab.title === 'string' && lab.title.length > 0, `missing title on ${lab.id}`);
+      assertTrue(typeof lab.subtitle === 'string' && lab.subtitle.length > 0, `missing subtitle on ${lab.id}`);
+      assertTrue(Array.isArray(lab.keyVariables) && lab.keyVariables.length > 0, `missing keyVariables on ${lab.id}`);
+    }
+  }],
+  ['getLabById and filterLabsByCategory resolve labs and handle unknown inputs safely', () => {
+    assertEqual(getLabById('gears')?.id, 'gears');
+    assertEqual(getLabById('waves')?.id, 'waves');
+    assertEqual(getLabById('unknown'), null);
+    assertEqual(getLabById(''), null);
+    assertEqual(getLabById(null), null);
+
+    assertEqual(filterLabsByCategory('all').length, 4);
+    assertEqual(filterLabsByCategory('engineering').length, 3);
+    assertEqual(filterLabsByCategory('science').length, 1);
+    assertEqual(filterLabsByCategory('nonexistent').length, 4);
+  }],
+  ['every lab has >= 3 presets including >= 1 challenge predicate and all 3 depth tiers', () => {
+    for (const lab of LABS) {
+      assertTrue(lab.summaryByDepth && typeof lab.summaryByDepth === 'object', `missing summaryByDepth on ${lab.id}`);
+      for (const tier of DEPTH_TIERS) {
+        assertTrue(
+          typeof lab.summaryByDepth[tier] === 'string' && lab.summaryByDepth[tier].length > 0,
+          `missing summaryByDepth.${tier} on ${lab.id}`,
+        );
+      }
+
+      assertTrue(Array.isArray(lab.presets) && lab.presets.length >= 3, `${lab.id} must have >= 3 presets`);
+      const challengePresets = lab.presets.filter((p) => Boolean(p.isChallenge));
+      assertTrue(challengePresets.length >= 1, `${lab.id} must include >= 1 challenge preset`);
+      for (const ch of challengePresets) {
+        assertTrue(typeof ch.checkChallenge === 'function', `${lab.id} challenge ${ch.id} missing checkChallenge`);
+      }
+
+      const state = { ...lab.defaultState };
+      const result = lab.compute(state);
+      assertTrue(result && typeof result === 'object', `${lab.id}.compute() must return object`);
+      assertEqual(typeof lab.getChallengeStatus(state, result, challengePresets[0]), 'boolean');
+
+      for (const tier of DEPTH_TIERS) {
+        const knowledge = lab.getKnowledge(state, result, tier);
+        assertTrue(knowledge && typeof knowledge.title === 'string' && knowledge.title.length > 0, `${lab.id} missing knowledge title for ${tier}`);
+        assertTrue(typeof knowledge.summary === 'string' && knowledge.summary.length > 0, `${lab.id} missing knowledge summary for ${tier}`);
+        assertTrue(Array.isArray(knowledge.formulas) && knowledge.formulas.length > 0, `${lab.id} missing formulas for ${tier}`);
+
+        const telemetry = lab.getTelemetry(state, result, tier);
+        assertTrue(Array.isArray(telemetry) && telemetry.length > 0, `${lab.id} missing telemetry for ${tier}`);
+      }
+    }
+  }],
+]);
