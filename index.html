@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SciEng Lab — ห้องทดลองวิศวกรรมและวิทยาศาสตร์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    crossorigin="anonymous"
+  />
+  <script
+    defer
+    src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#/" class="brand" aria-label="กลับหน้าหลัก SciEng Lab">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="15" r="6" />
+            <circle cx="11" cy="15" r="2" fill="currentColor" />
+            <circle cx="20" cy="9" r="4" stroke="#ea580c" />
+            <path d="M11 6v2M11 22v2M2 15h2M18 15h2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">SciEng Lab</span>
+          <span class="brand-subtitle">ห้องทดลองวิศวกรรมและวิทยาศาสตร์</span>
+        </span>
+      </a>
+
+      <nav class="depth-switcher" aria-label="ระดับความลึกของเนื้อหา" data-depth-switcher>
+        <button type="button" class="depth-btn" data-depth="elementary" aria-pressed="false">
+          ประถม (เข้าใจง่าย)
+        </button>
+        <button type="button" class="depth-btn" data-depth="highschool" aria-pressed="false">
+          มัธยม (สูตรคำนวณ)
+        </button>
+        <button type="button" class="depth-btn" data-depth="university" aria-pressed="false">
+          มหาลัย (เชิงลึก)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="app-main" aria-live="polite">
+    <noscript>
+      <div class="empty-state">
+        กรุณาเปิดใช้งาน JavaScript เพื่อใช้งานห้องทดลองแบบโต้ตอบได้
+      </div>
+    </noscript>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
