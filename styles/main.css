@@ -420,16 +420,6 @@ input {
   min-width: 0;
 }
 
-@media (max-width: 959px) {
-  .lab-visual-col {
-    position: sticky;
-    top: 66px;
-    z-index: 20;
-    background: var(--bg);
-    padding-bottom: 6px;
-  }
-}
-
 .panel-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -468,11 +458,12 @@ input {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 10;
+  margin: 0 auto;
 }
 
 @media (max-width: 959px) {
   .lab-canvas {
-    max-height: 36vh;
+    width: min(100%, calc(36vh * 16 / 10));
   }
 }
 
