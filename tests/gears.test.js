@@ -172,6 +172,7 @@ runSuite('Gears Lab Contract', [
       { width: 640, height: 400, state: { ...gearsLab.defaultState, mode: '2-gear' } },
       { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '2-gear' } },
       { width: 640, height: 400, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 8, NIdler: 8, N2: 48 } },
+      { width: 360, height: 270, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 8, NIdler: 8, N2: 48 } },
       { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 8, NIdler: 8, N2: 48 } },
       { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 16, NIdler: 40, N2: 32 } },
     ];
@@ -194,6 +195,9 @@ runSuite('Gears Lab Contract', [
           Math.abs(idlerLabel.y - driverLabel.y) >= 24,
           `idler label overlapped vertically on ${c.width}x${c.height} (y=${idlerLabel.y} vs ${driverLabel.y})`,
         );
+        if (c.width === 360 && c.height === 270) {
+          assertTrue(driverLabel.y >= 220, `360x270 label clamped too high onto teeth: y=${driverLabel.y}`);
+        }
       }
     }
   }],

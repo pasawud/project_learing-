@@ -173,7 +173,7 @@ function drawDirectionArc(ctx, cx, cy, radius, omega, color) {
   ctx.restore();
 }
 
-function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, width = 640, compact = false }) {
+function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, width = 640, height = 400, compact = false }) {
   ctx.save();
   const isNarrow = width < 440 || compact;
   ctx.textBaseline = 'top';
@@ -188,7 +188,8 @@ function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, w
 
   const halfW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) / 2;
   const clampedX = Math.max(halfW + 6, Math.min(width - halfW - 6, cx));
-  const clampedY = Math.max(40, Math.min((width < 440 ? 196 : 368), bottomY));
+  const maxLabelY = height - (isNarrow ? 28 : 34);
+  const clampedY = Math.max(40, Math.min(maxLabelY, bottomY));
 
   ctx.textAlign = 'center';
   ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
@@ -379,6 +380,7 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       torque: result.torque1,
       color: COLORS.input,
       width,
+      height,
       compact: adjacentClose,
     });
     drawGearLabel(ctx, {
@@ -390,6 +392,7 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       torque: null,
       color: COLORS.accent,
       width,
+      height,
       compact: adjacentClose,
     });
     drawGearLabel(ctx, {
@@ -401,6 +404,7 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       torque: result.torque2,
       color: COLORS.output,
       width,
+      height,
       compact: adjacentClose,
     });
   } else {
@@ -445,6 +449,7 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       torque: result.torque1,
       color: COLORS.input,
       width,
+      height,
       compact: pairClose,
     });
     drawGearLabel(ctx, {
@@ -456,6 +461,7 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       torque: result.torque2,
       color: COLORS.output,
       width,
+      height,
       compact: pairClose,
     });
   }
