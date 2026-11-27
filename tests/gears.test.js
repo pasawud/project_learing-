@@ -1,0 +1,81 @@
+// tests/gears.test.js
+import { runSuite, assertEqual, assertNear, assertTrue } from './assert.js';
+import { computeGearTrain, stepGearAngles } from '../src/labs/gears/physics.js';
+import { gearsLab } from '../src/labs/gears/index.js';
+
+runSuite('Gears Physics', [
+  ['2-gear 16->32 halves speed, reverses direction, doubles ideal torque', () => {
+    const res = computeGearTrain({ mode: '2-gear', N1: 16, N2: 32, NIdler: 20, omega1: 60, torque1: 10, efficiency: 100 });
+    assertNear(res.ratio, 2.0, 1e-6);
+    assertNear(res.omega2, -30, 1e-6);
+    assertNear(res.torque2, 20, 1e-6);
+    assertNear(res.powerIn, res.powerOut, 1e-6);
+  }],
+  ['3-gear-idler preserves input direction and ratio N2/N1 regardless of NIdler', () => {
+    const res = computeGearTrain({ mode: '3-gear-idler', N1: 16, N2: 32, NIdler: 24, omega1: 60, torque1: 10, efficiency: 100 });
+    assertNear(res.ratio, 2.0, 1e-6);
+    assertNear(res.omega2, 30, 1e-6);
+    assertNear(res.omegaIdler, -40, 1e-6);
+  }],
+  ['efficiency reduces output torque and power linearly without altering speed', () => {
+    const res = computeGearTrain({ mode: '2-gear', N1: 10, N2: 40, NIdler: 20, omega1: 100, torque1: 10, efficiency: 80 });
+    assertNear(res.omega2, -25, 1e-6);
+    assertNear(res.torque2, 32, 1e-6);
+    assertNear(res.powerOut, res.powerIn * 0.8, 1e-6);
+  }],
+  ['zero and negative input speeds produce finite outputs with proper signs', () => {
+    const zero = computeGearTrain({ mode: '2-gear', N1: 8, N2: 48, NIdler: 20, omega1: 0, torque1: 10, efficiency: 95 });
+    assertEqual(zero.omega2, 0);
+    assertTrue(Number.isFinite(zero.powerIn) && Number.isFinite(zero.powerOut));
+    const neg = computeGearTrain({ mode: '2-gear', N1: 16, N2: 32, NIdler: 20, omega1: -120, torque1: 10, efficiency: 100 });
+    assertNear(neg.omega2, 60, 1e-6);
+  }],
+  ['stepGearAngles advances phases consistently with meshing ratio', () => {
+    const res = computeGearTrain({ mode: '2-gear', N1: 16, N2: 32, NIdler: 20, omega1: 60, torque1: 10, efficiency: 100 });
+    const next = stepGearAngles({ phi1: 0, phiIdler: 0, phi2: 0 }, res, 0.25);
+    assertNear(next.phi1, Math.PI / 2, 1e-6);
+    assertNear(next.phi2, -Math.PI / 4, 1e-6);
+  }],
+  ['clamps out-of-range tooth counts and efficiency safely', () => {
+    const res = computeGearTrain({ mode: '3-gear-idler', N1: 2, N2: 100, NIdler: 1, omega1: 60, torque1: 10, efficiency: 10 });
+    // N1 clamped to 8, N2 clamped to 48, NIdler clamped to 8, efficiency clamped to 50%
+    assertNear(res.ratio, 6.0, 1e-6);
+    assertNear(res.efficiency, 50, 1e-6);
+    assertNear(res.torque2, 30, 1e-6);
+    assertNear(res.omegaIdler, -60, 1e-6);
+    assertNear(res.pitchVelocityRatio, 1.0, 1e-6);
+  }],
+  ['stepGearAngles advances idler phase in 3-gear-idler mode and wraps cleanly', () => {
+    const res = computeGearTrain({ mode: '3-gear-idler', N1: 16, N2: 32, NIdler: 24, omega1: 60, torque1: 10, efficiency: 100 });
+    const next = stepGearAngles({ phi1: 0, phiIdler: 0, phi2: 0 }, res, 0.25);
+    assertNear(next.phi1, Math.PI / 2, 1e-6);
+    assertNear(next.phiIdler, -Math.PI / 3, 1e-6);
+    assertNear(next.phi2, Math.PI / 4, 1e-6);
+  }],
+]);
+
+runSuite('Gears Lab Contract', [
+  ['gearsLab exposes metadata, 4 presets with challenge, and 3-tier knowledge', () => {
+    assertEqual(gearsLab.id, 'gears');
+    assertEqual(gearsLab.category, 'engineering');
+    assertTrue(gearsLab.presets.length >= 4);
+    const challenge = gearsLab.presets.find((p) => p.isChallenge);
+    assertTrue(Boolean(challenge));
+
+    const baseState = { ...gearsLab.defaultState };
+    const baseResult = gearsLab.compute(baseState);
+    assertEqual(gearsLab.getChallengeStatus(baseState, baseResult, challenge), false);
+
+    const passingState = { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 12, N2: 40, torque1: 10, efficiency: 95, omega1: 60 };
+    const passingResult = gearsLab.compute(passingState);
+    assertEqual(gearsLab.getChallengeStatus(passingState, passingResult, challenge), true);
+
+    for (const tier of ['elementary', 'highschool', 'university']) {
+      const k = gearsLab.getKnowledge(baseState, baseResult, tier);
+      assertTrue(Boolean(k.title) && Boolean(k.summary));
+      assertTrue(Array.isArray(k.formulas) && k.formulas.length > 0);
+    }
+    const telemetry = gearsLab.getTelemetry(baseState, baseResult, 'university');
+    assertTrue(Array.isArray(telemetry) && telemetry.length >= 4);
+  }],
+]);
