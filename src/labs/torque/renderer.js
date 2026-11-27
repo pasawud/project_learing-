@@ -8,6 +8,10 @@ import { formatNumber } from '../../core/mathRender.js';
 
 const TAU = Math.PI * 2;
 
+function clampNum(val, min, max) {
+  return Math.min(max, Math.max(min, val));
+}
+
 function drawRoundedBox(ctx, x, y, w, h, radius) {
   ctx.beginPath();
   if (typeof ctx.roundRect === 'function') {
@@ -19,10 +23,11 @@ function drawRoundedBox(ctx, x, y, w, h, radius) {
 
 function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.save();
-  ctx.font = '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  const isNarrow = width < 440;
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 26);
-  const boxH = 28;
+  const boxH = isNarrow ? 24 : 28;
   const boxX = 12;
   const boxY = 10;
 
@@ -33,10 +38,14 @@ function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.fill();
   ctx.stroke();
 
+  ctx.save();
+  drawRoundedBox(ctx, boxX, boxY, boxW, boxH, 8);
+  ctx.clip();
   ctx.fillStyle = tone === 'success' ? COLORS.success : COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, boxX + 12, boxY + boxH / 2 + 0.5);
+  ctx.restore();
   ctx.restore();
 }
 
@@ -77,7 +86,7 @@ function drawHexBolt(ctx, cx, cy, radius) {
   ctx.restore();
 }
 
-function drawTorqueArc(ctx, cx, cy, radius, torque) {
+function drawTorqueArc(ctx, cx, cy, radius, torque, width = 640) {
   if (torque <= 1e-3) return;
   ctx.save();
   ctx.strokeStyle = COLORS.output;
@@ -110,42 +119,59 @@ function drawTorqueArc(ctx, cx, cy, radius, torque) {
   ctx.closePath();
   ctx.fill();
 
-  ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`τ = ${formatNumber(torque, 1)} N·m`, cx - radius - 8, cy);
+  const isNarrow = width <= 480;
+  ctx.font = isNarrow ? '700 11px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  const labelText = `τ = ${formatNumber(torque, 1)} N·m`;
+  const labelW = ctx.measureText(labelText).width;
+  const desiredRightX = cx - radius - 8;
+
+  if (desiredRightX - labelW >= 12) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(labelText, desiredRightX, cy);
+  } else {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(labelText, 12, Math.max(54, cy - radius - 10));
+  }
   ctx.restore();
 }
 
 function renderWrenchMode(ctx, width, height, result) {
   const { r, F, thetaDeg, thetaRad, torque, rPerp } = result;
-  const px = Math.max(104, Math.min(width * 0.25, 170));
-  const py = Math.round(height * 0.54);
-  const maxArmPx = Math.max(110, Math.min(width - px - 125, 260));
-  const armPx = 42 + ((r - 0.2) / 2.8) * (maxArmPx - 42);
+  const isNarrow = width < 440;
+  const scale = clampNum(Math.min(width / 640, height / 400), 0.48, 1);
+
+  const px = Math.round(clampNum(width * 0.25, 86, 170));
+  const py = Math.round(height * (isNarrow ? 0.58 : 0.54));
+  const rightMargin = isNarrow ? 64 : 125;
+  const maxArmPx = Math.max(76, Math.min(width - px - rightMargin, 260));
+  const minArmPx = Math.round(clampNum(maxArmPx * 0.18, 28, 42));
+  const armPx = minArmPx + ((r - 0.2) / 2.8) * (maxArmPx - minArmPx);
   const ax = px + armPx;
   const ay = py;
 
   // Wrench handle body behind bolt head
+  const handleHalfH = isNarrow ? 7 : 9;
   ctx.save();
   ctx.fillStyle = '#cbd5e1';
   ctx.strokeStyle = '#475569';
   ctx.lineWidth = 2;
-  drawRoundedBox(ctx, px, py - 9, armPx + 14, 18, 9);
+  drawRoundedBox(ctx, px, py - handleHalfH, armPx + 14, handleHalfH * 2, handleHalfH);
   ctx.fill();
   ctx.stroke();
 
   // Wrench jaw collar around pivot
   ctx.beginPath();
-  ctx.arc(px, py, 20, 0, TAU);
+  ctx.arc(px, py, isNarrow ? 16 : 20, 0, TAU);
   ctx.fillStyle = '#cbd5e1';
   ctx.fill();
   ctx.stroke();
   ctx.restore();
 
   // Bolt pivot + CCW torque indicator
-  drawHexBolt(ctx, px, py, 13);
-  drawTorqueArc(ctx, px, py, 32, torque);
+  drawHexBolt(ctx, px, py, isNarrow ? 10.5 : 13);
+  drawTorqueArc(ctx, px, py, Math.round(clampNum(height * 0.08, 22, 32)), torque, width);
 
   // Lever arm axis reference line & r label
   ctx.save();
@@ -154,21 +180,29 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.setLineDash([4, 4]);
   ctx.beginPath();
   ctx.moveTo(ax, ay);
-  ctx.lineTo(ax + 54, ay);
+  ctx.lineTo(Math.min(width - 12, ax + (isNarrow ? 34 : 54)), ay);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.font = '600 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText(`r = ${formatNumber(r, 1)} m`, (px + ax) / 2, py + 16);
+  ctx.fillText(`r = ${formatNumber(r, 1)} m`, (px + ax) / 2, py + (isNarrow ? 13 : 16));
   ctx.restore();
 
   // Force unit vector in canvas coordinates (+x right, -y up)
   const ux = Math.cos(thetaRad);
   const uy = -Math.sin(thetaRad);
-  const forcePx = 44 + ((F - 5) / 95) * 68;
+  let forcePx = (44 + ((F - 5) / 95) * 68) * scale;
+  if (uy < -1e-4) {
+    forcePx = Math.min(forcePx, Math.max(20, (ay - 44) / (-uy)));
+  }
+  if (ux > 1e-4) {
+    forcePx = Math.min(forcePx, Math.max(20, (width - 18 - ax) / ux));
+  } else if (ux < -1e-4) {
+    forcePx = Math.min(forcePx, Math.max(20, (ax - 18) / (-ux)));
+  }
   const fx = ax + forcePx * ux;
   const fy = ay + forcePx * uy;
 
@@ -177,7 +211,7 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 1.5;
   ctx.setLineDash([6, 5]);
-  const lineSpan = Math.max(armPx + 70, 220);
+  const lineSpan = isNarrow ? Math.min(armPx + 36, 130) : Math.max(armPx + 70, 220);
   ctx.beginPath();
   ctx.moveTo(ax - lineSpan * ux, ay - lineSpan * uy);
   ctx.lineTo(ax + lineSpan * ux, ay + lineSpan * uy);
@@ -196,7 +230,7 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.save();
   ctx.strokeStyle = COLORS.accent;
   ctx.fillStyle = COLORS.accent;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = isNarrow ? 2.6 : 3.2;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(px, py);
@@ -205,17 +239,17 @@ function renderWrenchMode(ctx, width, height, result) {
 
   // Endpoint marker at foot Q
   ctx.beginPath();
-  ctx.arc(qx, qy, 4.2, 0, TAU);
+  ctx.arc(qx, qy, isNarrow ? 3.5 : 4.2, 0, TAU);
   ctx.fill();
 
-  // Right-angle square marker at Q when r_perp is visibly non-zero
+  // Right-angle square marker at Q inside the angle between QA and F
   if (armPx * sinT > 16) {
     const armLen = Math.hypot(qx - px, qy - py) || 1;
     const nx = (px - qx) / armLen;
     const ny = (py - qy) / armLen;
-    const tx = cosT >= 0 ? -ux : ux;
-    const ty = cosT >= 0 ? -uy : uy;
-    const sq = 9;
+    const tx = cosT < 0 ? -ux : ux;
+    const ty = cosT < 0 ? -uy : uy;
+    const sq = isNarrow ? 7 : 9;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(qx + nx * sq, qy + ny * sq);
@@ -224,27 +258,29 @@ function renderWrenchMode(ctx, width, height, result) {
     ctx.stroke();
   }
 
-  // Label for r_perp kept clear of the r label (py + 16), torque arc, and force vector across 15..165 deg.
+  // Label for r_perp kept clear of the r label, torque arc, and force vector across 15..165 deg.
   const midX = (px + qx) / 2;
   const midY = (py + qy) / 2;
-  ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
   if (Math.abs(thetaDeg - 90) <= 18) {
     ctx.textAlign = 'center';
-    if (armPx >= 90) {
+    if (armPx >= (isNarrow ? 68 : 90)) {
       ctx.textBaseline = 'bottom';
-      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, Math.min(midY, py) - 20);
+      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, Math.min(midY, py) - (isNarrow ? 14 : 20));
     } else {
       ctx.textBaseline = 'top';
-      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, py + 36);
+      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, py + (isNarrow ? 28 : 36));
     }
   } else if (thetaDeg < 72) {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX - 14, Math.max(midY + 12, py + 38));
+    const yLabel = Math.min(height - 14, Math.max(midY + 10, py + (isNarrow ? 28 : 38)));
+    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, Math.max(66, midX - 10), yLabel);
   } else {
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX - 14, Math.min(midY - 8, py - 24));
+    const yLabel = Math.max(46, Math.min(midY - 8, py - (isNarrow ? 18 : 24)));
+    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, Math.max(66, midX - 10), yLabel);
   }
   ctx.restore();
 
@@ -253,29 +289,39 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.strokeStyle = COLORS.input;
   ctx.fillStyle = COLORS.input;
   ctx.lineWidth = 1.6;
+  const thetaArcR = isNarrow ? 18 : 24;
   ctx.beginPath();
-  ctx.arc(ax, ay, 24, 0, -thetaRad, true);
+  ctx.arc(ax, ay, thetaArcR, 0, -thetaRad, true);
   ctx.stroke();
 
   const labelAngle = -thetaRad / 2;
-  ctx.font = '600 11.5px "IBM Plex Sans Thai", sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(
-    `θ = ${formatNumber(thetaDeg, 0)}°`,
-    ax + 30 * Math.cos(labelAngle),
-    ay + 30 * Math.sin(labelAngle),
-  );
+  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  const thetaLabelX = ax + (thetaArcR + 6) * Math.cos(labelAngle);
+  if (thetaLabelX > width - 48) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`θ = ${formatNumber(thetaDeg, 0)}°`, width - 10, ay + (thetaArcR + 6) * Math.sin(labelAngle));
+  } else {
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      `θ = ${formatNumber(thetaDeg, 0)}°`,
+      thetaLabelX,
+      ay + (thetaArcR + 6) * Math.sin(labelAngle),
+    );
+  }
   ctx.restore();
 
   // Force arrow F
+  const forceLabelOffsetX = (ux >= 0 && ax <= width - 85) ? 22 : -22;
   drawArrow(ctx, ax, ay, fx, fy, {
     color: COLORS.input,
-    lineWidth: 3.2,
-    headLength: 11,
+    lineWidth: isNarrow ? 2.6 : 3.2,
+    headLength: isNarrow ? 8 : 11,
+    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif',
     label: `F = ${formatNumber(F, 0)} N`,
     labelOffset: {
-      x: ux >= 0 ? 22 : -22,
+      x: forceLabelOffsetX,
       y: -12,
     },
   });
@@ -302,12 +348,15 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   const { r1, F1, r2, F2, torqueCCW, torqueCW, netTorque, isBalanced } = result;
   const angleRad = Number.isFinite(Number(animState.angleRad)) ? Number(animState.angleRad) : 0;
 
+  const isNarrow = width < 440;
+  const scale = clampNum(Math.min(width / 640, height / 400), 0.48, 1);
   const cx = width / 2;
-  const groundY = height - 42;
-  const fulcrumH = Math.max(88, Math.min(112, Math.round(height * 0.28)));
-  const fulcrumHalfBase = 36;
+  const bottomPad = Math.round(clampNum(height * 0.095, 24, 40));
+  const groundY = height - bottomPad;
+  const fulcrumH = Math.round(clampNum(height * 0.31, 64, 126));
+  const fulcrumHalfBase = Math.round(clampNum(width * 0.056, 20, 36));
   const pivotY = groundY - fulcrumH;
-  const halfBeamPx = Math.max(120, Math.min(width * 0.36, 215));
+  const halfBeamPx = Math.round(clampNum(width * 0.35, 92, 215));
   const pxPerMeter = halfBeamPx / 3.0;
 
   // Ground line
@@ -315,28 +364,30 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(28, groundY);
-  ctx.lineTo(width - 28, groundY);
+  ctx.moveTo(isNarrow ? 16 : 28, groundY);
+  ctx.lineTo(width - (isNarrow ? 16 : 28), groundY);
   ctx.stroke();
   ctx.restore();
 
   // Emerald equilibrium halo when balanced
   if (isBalanced) {
+    const haloOuter = Math.round(clampNum(height * 0.23, 48, 92));
+    const haloRing = Math.round(haloOuter * 0.48);
     ctx.save();
-    const grad = ctx.createRadialGradient(cx, pivotY, 8, cx, pivotY, 92);
+    const grad = ctx.createRadialGradient(cx, pivotY, 6, cx, pivotY, haloOuter);
     grad.addColorStop(0, 'rgba(5, 150, 105, 0.28)');
     grad.addColorStop(0.65, 'rgba(5, 150, 105, 0.10)');
     grad.addColorStop(1, 'rgba(5, 150, 105, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(cx, pivotY, 92, 0, TAU);
+    ctx.arc(cx, pivotY, haloOuter, 0, TAU);
     ctx.fill();
 
     ctx.strokeStyle = COLORS.success;
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.arc(cx, pivotY, 44, 0, TAU);
+    ctx.arc(cx, pivotY, haloRing, 0, TAU);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -363,8 +414,8 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   ctx.translate(cx, pivotY);
   ctx.rotate(canvasRot);
 
-  const beamHalfW = halfBeamPx + 14;
-  const beamH = 14;
+  const beamHalfW = halfBeamPx + (isNarrow ? 10 : 14);
+  const beamH = Math.round(clampNum(height * 0.035, 10, 14));
   ctx.fillStyle = '#f8fafc';
   ctx.strokeStyle = isBalanced ? COLORS.success : COLORS.ink;
   ctx.lineWidth = 2.2;
@@ -375,7 +426,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   // Distance graduation ticks at every 0.5 m
   ctx.strokeStyle = '#94a3b8';
   ctx.fillStyle = COLORS.muted;
-  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (let m = -3; m <= 3; m += 0.5) {
@@ -384,16 +435,16 @@ function renderBalanceMode(ctx, width, height, result, animState) {
     ctx.lineWidth = isWhole ? 1.5 : 1;
     ctx.beginPath();
     ctx.moveTo(tx, -beamH / 2);
-    ctx.lineTo(tx, -beamH / 2 + (isWhole ? 7 : 4));
+    ctx.lineTo(tx, -beamH / 2 + (isWhole ? 6 : 3.5));
     ctx.stroke();
     if (isWhole && m !== 0) {
-      ctx.fillText(`${Math.abs(m)}m`, tx, beamH / 2 + 4);
+      ctx.fillText(`${Math.abs(m)}m`, tx, beamH / 2 + 3);
     }
   }
 
   // Left and right weight blocks sitting on top of the beam
   const drawWeightBlock = (localX, force, strokeColor, fillColor, title) => {
-    const size = 20 + ((force - 5) / 95) * 20;
+    const size = (20 + ((force - 5) / 95) * 20) * clampNum(scale, 0.55, 1);
     const topY = -beamH / 2 - size;
     ctx.save();
     ctx.fillStyle = fillColor;
@@ -404,10 +455,10 @@ function renderBalanceMode(ctx, width, height, result, animState) {
     ctx.stroke();
 
     ctx.fillStyle = strokeColor;
-    ctx.font = '700 11px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai", sans-serif' : '700 11px "IBM Plex Sans Thai", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(title, localX, topY - 4);
+    ctx.fillText(title, localX, topY - 3);
     ctx.restore();
   };
 
@@ -418,11 +469,11 @@ function renderBalanceMode(ctx, width, height, result, animState) {
 
   // Lever arm distance markers along beam underside
   const drawArmMarker = (endX, label, color) => {
-    const y = beamH / 2 + 20;
+    const y = beamH / 2 + (isNarrow ? 15 : 20);
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = isNarrow ? 1.6 : 2;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(endX, y);
@@ -430,10 +481,10 @@ function renderBalanceMode(ctx, width, height, result, animState) {
     ctx.lineTo(endX, y + 4);
     ctx.stroke();
 
-    ctx.font = '700 11.5px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai", sans-serif' : '700 11.5px "IBM Plex Sans Thai", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillText(label, endX / 2, y + 4);
+    ctx.fillText(label, endX / 2, y + 3);
     ctx.restore();
   };
 
@@ -444,7 +495,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   // Center pivot pin
   ctx.save();
   ctx.beginPath();
-  ctx.arc(cx, pivotY, 6.5, 0, TAU);
+  ctx.arc(cx, pivotY, isNarrow ? 5 : 6.5, 0, TAU);
   ctx.fillStyle = isBalanced ? COLORS.success : COLORS.ink;
   ctx.fill();
   ctx.lineWidth = 2;
@@ -452,7 +503,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   ctx.stroke();
   ctx.restore();
 
-  // World-vertical gravity force arrows at left & right attachment points
+  // World-vertical gravity force arrows clamped cleanly above groundY
   const cosR = Math.cos(canvasRot);
   const sinR = Math.sin(canvasRot);
   const leftWorldX = cx + leftLocalX * cosR;
@@ -460,32 +511,45 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   const rightWorldX = cx + rightLocalX * cosR;
   const rightWorldY = pivotY + rightLocalX * sinR;
 
-  const arrowLen1 = 26 + ((F1 - 5) / 95) * 44;
-  const arrowLen2 = 26 + ((F2 - 5) / 95) * 44;
+  const baseArrowLen1 = (26 + ((F1 - 5) / 95) * 44) * scale;
+  const baseArrowLen2 = (26 + ((F2 - 5) / 95) * 44) * scale;
+  const arrowStartOffset = Math.round(clampNum(beamH * 0.45, 4, 6));
+  const arrowFloorY = groundY - Math.round(clampNum(height * 0.03, 6, 12));
+  const arrowLen1 = Math.min(baseArrowLen1, Math.max(12, arrowFloorY - (leftWorldY + arrowStartOffset)));
+  const arrowLen2 = Math.min(baseArrowLen2, Math.max(12, arrowFloorY - (rightWorldY + arrowStartOffset)));
 
-  drawArrow(ctx, leftWorldX, leftWorldY + 6, leftWorldX, leftWorldY + 6 + arrowLen1, {
+  drawArrow(ctx, leftWorldX, leftWorldY + arrowStartOffset, leftWorldX, leftWorldY + arrowStartOffset + arrowLen1, {
     color: COLORS.input,
-    lineWidth: 2.6,
-    headLength: 9,
+    lineWidth: isNarrow ? 2.2 : 2.6,
+    headLength: isNarrow ? 7 : 9,
   });
-  drawArrow(ctx, rightWorldX, rightWorldY + 6, rightWorldX, rightWorldY + 6 + arrowLen2, {
+  drawArrow(ctx, rightWorldX, rightWorldY + arrowStartOffset, rightWorldX, rightWorldY + arrowStartOffset + arrowLen2, {
     color: COLORS.output,
-    lineWidth: 2.6,
-    headLength: 9,
+    lineWidth: isNarrow ? 2.2 : 2.6,
+    headLength: isNarrow ? 7 : 9,
   });
 
   // Left & right torque readouts near bottom corners
   ctx.save();
-  ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
   ctx.textBaseline = 'top';
+  const readoutY = Math.min(height - 14, groundY + (isNarrow ? 6 : 12));
 
   ctx.fillStyle = COLORS.input;
   ctx.textAlign = 'left';
-  ctx.fillText(`ทวนเข็ม (CCW): ${formatNumber(torqueCCW, 1)} N·m`, 16, groundY + 12);
+  ctx.fillText(
+    isNarrow ? `CCW: ${formatNumber(torqueCCW, 1)} N·m` : `ทวนเข็ม (CCW): ${formatNumber(torqueCCW, 1)} N·m`,
+    isNarrow ? 12 : 16,
+    readoutY,
+  );
 
   ctx.fillStyle = COLORS.output;
   ctx.textAlign = 'right';
-  ctx.fillText(`ตามเข็ม (CW): ${formatNumber(torqueCW, 1)} N·m`, width - 16, groundY + 12);
+  ctx.fillText(
+    isNarrow ? `CW: ${formatNumber(torqueCW, 1)} N·m` : `ตามเข็ม (CW): ${formatNumber(torqueCW, 1)} N·m`,
+    width - (isNarrow ? 12 : 16),
+    readoutY,
+  );
   ctx.restore();
 
   const statusText = isBalanced

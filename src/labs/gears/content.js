@@ -222,7 +222,7 @@ export function getGearsKnowledge(state, result, depth = 'elementary') {
       },
     ],
     note: result.mode === '3-gear-idler'
-      ? `สำหรับโหมด 3 เฟือง: ω_idler = -ω₁(N₁/N_idler) = ${formatNumber(result.omegaIdler, 1)} RPM และ ω₂ = -ω_idler(N_idler/N₂) = +${w2Str} RPM`
+      ? `สำหรับโหมด 3 เฟือง: ω_idler = -ω₁(N₁/N_idler) = ${formatNumber(result.omegaIdler, 1)} RPM และ ω₂ = -ω_idler(N_idler/N₂) = ${result.omega2 > 0 ? `+${w2Str}` : w2Str} RPM`
       : 'หมายเหตุ: เฟืองขบภายนอก (External Mesh) จะกลับทิศทางการหมุนทุกคู่ที่ขบกัน (จำนวนจุดขบคี่ = กลับทิศ, คู่ = ทิศเดิม)',
   };
 }

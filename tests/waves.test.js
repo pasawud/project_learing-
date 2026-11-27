@@ -11,6 +11,8 @@ import { wavesLab } from '../src/labs/waves/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const arcs = [];
+  const boxes = [];
   let arcsCount = 0;
   let pathsCount = 0;
   const noop = () => {};
@@ -28,11 +30,16 @@ function createMockCanvas(width = 640, height = 400) {
     moveTo: noop,
     lineTo: noop,
     closePath: noop,
-    arc: () => {
+    arc: (x, y, r) => {
       arcsCount += 1;
+      arcs.push({ x, y, r });
     },
-    rect: noop,
-    roundRect: noop,
+    rect: (x, y, w, h) => {
+      boxes.push({ x, y, w, h });
+    },
+    roundRect: (x, y, w, h) => {
+      boxes.push({ x, y, w, h });
+    },
     fill: noop,
     stroke: noop,
     setLineDash: noop,
@@ -60,6 +67,8 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    arcs,
+    boxes,
     getArcsCount: () => arcsCount,
     getPathsCount: () => pathsCount,
     canvas: {
@@ -217,5 +226,50 @@ runSuite('Waves Lab Contract', [
     assertTrue(waveMock.getArcsCount() >= 12);
     assertTrue(waveMock.texts.some((t) => t.text.includes('λ =')));
     assertTrue(waveMock.texts.some((t) => t.text.includes('A =')));
+  }],
+  ['renderWavesLab stays in bounds on mobile 300x225 and handles 120 < lambda <= 240 without false >240 label', () => {
+    // Mobile pendulum with max L=4.0 at theta=0 must keep bob strictly above lower theta(t) plot box
+    const mobPend = createMockCanvas(300, 225);
+    const maxLState = { ...wavesLab.defaultState, mode: 'pendulum', L: 4.0, theta0Deg: 25 };
+    const maxLRes = wavesLab.compute(maxLState);
+    wavesLab.render(mobPend.canvas, maxLState, maxLRes, {
+      mode: 'pendulum',
+      theta0Deg: 25,
+      theta: 0,
+      omega: 0,
+      t: 0,
+      history: [{ t: 0, theta: 0 }],
+    });
+    for (const t of mobPend.texts) {
+      assertTrue(t.x >= 0 && t.x <= 300, `pendulum text x out of bounds: ${t.text} at ${t.x}`);
+      assertTrue(t.y >= 0 && t.y <= 225, `pendulum text y out of bounds: ${t.text} at ${t.y}`);
+    }
+    const plotBox = mobPend.boxes.find((b) => b.w >= 120 && b.h >= 40 && b.y > 100);
+    const bobArc = mobPend.arcs.find((a) => a.r >= 10);
+    assertTrue(Boolean(plotBox) && Boolean(bobArc), 'expected plot box and bob arc on mobile pendulum');
+    assertTrue(bobArc.y + bobArc.r < plotBox.y, `bob bottom (${bobArc.y + bobArc.r}) entered plotY (${plotBox.y})`);
+
+    // Wavelength 180 cm (<= 240 cm) must never show (> สเกลจอ 240 cm) at any waveTime
+    for (const [w, h] of [[640, 400], [300, 225]]) {
+      for (const wt of [0, 0.25, 0.5, 0.75]) {
+        const mock = createMockCanvas(w, h);
+        const w180State = { ...wavesLab.defaultState, mode: 'wave', frequency: 1.0, amplitude: 40, speed: 180 };
+        const w180Res = wavesLab.compute(w180State);
+        wavesLab.render(mock.canvas, w180State, w180Res, { ...wavesLab.defaultAnimState, mode: 'wave', waveTime: wt });
+        assertTrue(!mock.texts.some((t) => t.text.includes('> สเกลจอ')), `false >240 label at wt=${wt}`);
+        assertTrue(mock.texts.some((t) => t.text.includes('λ = 180.0 cm')));
+        for (const t of mock.texts) {
+          assertTrue(t.x >= 0 && t.x <= w, `wave text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
+          assertTrue(t.y >= 0 && t.y <= h, `wave text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+        }
+      }
+
+      // Wavelength 300 cm (> 240 cm) should show (> สเกลจอ 240 cm)
+      const mock300 = createMockCanvas(w, h);
+      const w300State = { ...wavesLab.defaultState, mode: 'wave', frequency: 0.8, amplitude: 40, speed: 240 };
+      const w300Res = wavesLab.compute(w300State);
+      wavesLab.render(mock300.canvas, w300State, w300Res, { ...wavesLab.defaultAnimState, mode: 'wave', waveTime: 0 });
+      assertTrue(mock300.texts.some((t) => t.text.includes('> สเกลจอ 240 cm')));
+    }
   }],
 ]);

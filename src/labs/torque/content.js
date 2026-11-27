@@ -213,14 +213,14 @@ export function getTorqueKnowledge(state, result, depth = 'elementary') {
       analogy: 'ในเครื่องชั่งสองแขน (Analytical Balance) โมเมนต์คืนตัวจากจุดศูนย์ถ่วงที่อยู่ต่ำกว่าจุดหมุนทำให้มุมเอียงมีเสถียรภาพและสั่นหน่วงกลับสู่แนวระดับเมื่อ Στ = 0',
       bullets: [
         `ทวนเข็ม (+k̂): τ₁ = +${tCCWStr} N·m | ตามเข็ม (−k̂): τ₂ = −${tCWStr} N·m`,
-        `สมการการเคลื่อนที่เชิงมุมแบบหน่วง: I α = τ_net − k·θ − c·ω (จำกัดมุม ±22°)`,
+        `สมการการเคลื่อนที่เชิงมุมแบบหน่วง: I·θ̈ + c·θ̇ + k·θ = τ_net (โดย θ คือมุมเอียงของคาน, จำกัด ±22°)`,
         `ความได้เปรียบเชิงกล (Mechanical Advantage): MA = F₁/F₂ = ${formatNumber(result.F1 / result.F2, 2)}`,
       ],
       formulas: [
         {
           label: 'สมดุลเวกเตอร์แรงบิดและพลศาสตร์',
-          tex: `\\sum \\vec{\\tau} = (r_1 F_1 - r_2 F_2)\\,\\hat{k} = ${tNetStr}\\,\\hat{k}\\text{ N}\\cdot\\text{m}, \\quad I\\ddot{\\alpha} + c\\dot{\\alpha} + k\\alpha = \\tau_{\\text{net}}`,
-          fallback: `Στ = (r₁F₁ − r₂F₂)k̂ = ${tNetStr} k̂ N·m,  Iα'' + cα' + kα = τ_net`,
+          tex: `\\sum \\vec{\\tau} = (r_1 F_1 - r_2 F_2)\\,\\hat{k} = ${tNetStr}\\,\\hat{k}\\text{ N}\\cdot\\text{m}, \\quad I\\ddot{\\theta} + c\\dot{\\theta} + k\\theta = \\tau_{\\text{net}}`,
+          fallback: `Στ = (r₁F₁ − r₂F₂)k̂ = ${tNetStr} k̂ N·m,  Iθ̈ + cθ̇ + kθ = τ_net`,
           displayMode: true,
         },
       ],

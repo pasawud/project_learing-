@@ -161,6 +161,29 @@ input {
   box-shadow: var(--shadow-sm);
 }
 
+@media (max-width: 640px) {
+  .header-inner {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .depth-switcher {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-x: visible;
+    border-radius: 14px;
+  }
+
+  .depth-btn {
+    font-size: 0.75rem;
+    padding: 6px 4px;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
 /* Main App Container */
 .app-main {
   max-width: var(--max-width);
@@ -464,6 +487,13 @@ input {
 @media (max-width: 959px) {
   .lab-canvas {
     width: min(100%, calc(36vh * 16 / 10));
+  }
+}
+
+@media (max-width: 640px) {
+  .lab-canvas {
+    width: 100%;
+    aspect-ratio: 4 / 3;
   }
 }
 

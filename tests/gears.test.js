@@ -3,6 +3,68 @@ import { runSuite, assertEqual, assertNear, assertTrue } from './assert.js';
 import { computeGearTrain, stepGearAngles } from '../src/labs/gears/physics.js';
 import { gearsLab } from '../src/labs/gears/index.js';
 
+function createMockCanvas(width = 640, height = 400) {
+  const texts = [];
+  let pathsCount = 0;
+  let arcsCount = 0;
+  const noop = () => {};
+  const ctx = {
+    setTransform: noop,
+    clearRect: noop,
+    fillRect: noop,
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    beginPath: () => {
+      pathsCount += 1;
+    },
+    moveTo: noop,
+    lineTo: noop,
+    closePath: noop,
+    arc: () => {
+      arcsCount += 1;
+    },
+    rect: noop,
+    roundRect: noop,
+    fill: noop,
+    stroke: noop,
+    clip: noop,
+    setLineDash: noop,
+    measureText: (str) => ({ width: String(str ?? '').length * 6.5 }),
+    fillText: (text, x, y) => {
+      texts.push({
+        text: String(text),
+        x,
+        y,
+        align: ctx.textAlign,
+        baseline: ctx.textBaseline,
+      });
+    },
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    font: '',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    globalAlpha: 1,
+  };
+  return {
+    texts,
+    getPathsCount: () => pathsCount,
+    getArcsCount: () => arcsCount,
+    canvas: {
+      clientWidth: width,
+      clientHeight: height,
+      width,
+      height,
+      getContext: () => ctx,
+    },
+  };
+}
+
 runSuite('Gears Physics', [
   ['2-gear 16->32 halves speed, reverses direction, doubles ideal torque', () => {
     const res = computeGearTrain({ mode: '2-gear', N1: 16, N2: 32, NIdler: 20, omega1: 60, torque1: 10, efficiency: 100 });
@@ -97,5 +159,42 @@ runSuite('Gears Lab Contract', [
     }
     const telemetry = gearsLab.getTelemetry(baseState, baseResult, 'university');
     assertTrue(Array.isArray(telemetry) && telemetry.length >= 4);
+  }],
+  ['getGearsKnowledge university note formats negative omega2 without +- sign', () => {
+    const state = { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 16, NIdler: 20, N2: 32, omega1: -60 };
+    const result = gearsLab.compute(state);
+    const k = gearsLab.getKnowledge(state, result, 'university');
+    assertTrue(!k.note.includes('+-'), `note should not contain "+-": ${k.note}`);
+    assertTrue(k.note.includes('-30.0 RPM'), `note should contain "-30.0 RPM": ${k.note}`);
+  }],
+  ['renderGearTrain renders desktop and mobile 300x225 cleanly and avoids small-tooth idler label overlap', () => {
+    const cases = [
+      { width: 640, height: 400, state: { ...gearsLab.defaultState, mode: '2-gear' } },
+      { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '2-gear' } },
+      { width: 640, height: 400, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 8, NIdler: 8, N2: 48 } },
+      { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 8, NIdler: 8, N2: 48 } },
+      { width: 300, height: 225, state: { ...gearsLab.defaultState, mode: '3-gear-idler', N1: 16, NIdler: 40, N2: 32 } },
+    ];
+    for (const c of cases) {
+      const mock = createMockCanvas(c.width, c.height);
+      const res = gearsLab.compute(c.state);
+      gearsLab.render(mock.canvas, c.state, res, gearsLab.defaultAnimState);
+      assertTrue(mock.getPathsCount() > 4);
+      assertTrue(mock.getArcsCount() >= 2);
+      for (const t of mock.texts) {
+        assertTrue(t.x >= 0 && t.x <= c.width, `text x out of bounds (${c.width}x${c.height}): ${t.text} at ${t.x}`);
+        assertTrue(t.y >= 0 && t.y <= c.height, `text y out of bounds (${c.width}x${c.height}): ${t.text} at ${t.y}`);
+      }
+      if (c.state.mode === '3-gear-idler') {
+        const driverLabel = mock.texts.find((t) => t.text.includes('ต้นกำลัง'));
+        const idlerLabel = mock.texts.find((t) => t.text.includes('เฟืองกลาง'));
+        const drivenLabel = mock.texts.find((t) => t.text.includes('เฟืองตาม'));
+        assertTrue(Boolean(driverLabel && idlerLabel && drivenLabel), 'missing 3-gear labels');
+        assertTrue(
+          Math.abs(idlerLabel.y - driverLabel.y) >= 24,
+          `idler label overlapped vertically on ${c.width}x${c.height} (y=${idlerLabel.y} vs ${driverLabel.y})`,
+        );
+      }
+    }
   }],
 ]);

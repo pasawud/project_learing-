@@ -173,31 +173,42 @@ function drawDirectionArc(ctx, cx, cy, radius, omega, color) {
   ctx.restore();
 }
 
-function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color }) {
+function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, width = 640, compact = false }) {
   ctx.save();
-  ctx.textAlign = 'center';
+  const isNarrow = width < 440 || compact;
   ctx.textBaseline = 'top';
 
-  ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
-  ctx.fillStyle = color;
-  ctx.fillText(`${title} (${teeth} ฟัน)`, cx, bottomY);
-
-  ctx.font = '600 11.5px "IBM Plex Sans Thai", sans-serif';
-  ctx.fillStyle = COLORS.ink;
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  const line1 = `${title} (${teeth} ฟัน)`;
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
   const rpmSign = omega > 0 ? '+' : '';
   const rpmText = `${rpmSign}${formatNumber(omega, 1)} RPM`;
   const torqueText = Number.isFinite(torque) ? ` • ${formatNumber(torque, 1)} N·m` : '';
-  ctx.fillText(`${rpmText}${torqueText}`, cx, bottomY + 16);
+  const line2 = `${rpmText}${torqueText}`;
+
+  const halfW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width) / 2;
+  const clampedX = Math.max(halfW + 6, Math.min(width - halfW - 6, cx));
+  const clampedY = Math.max(40, Math.min((width < 440 ? 196 : 368), bottomY));
+
+  ctx.textAlign = 'center';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = color;
+  ctx.fillText(line1, clampedX, clampedY);
+
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = COLORS.ink;
+  ctx.fillText(line2, clampedX, clampedY + (isNarrow ? 13 : 16));
   ctx.restore();
 }
 
 function drawStatusBanner(ctx, width, result) {
   ctx.save();
   const text = `อัตราทด i = ${formatNumber(result.ratio, 2)} : 1  •  ${result.directionLabel}`;
-  ctx.font = '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  const isNarrow = width < 440;
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 24);
-  const boxH = 28;
+  const boxH = isNarrow ? 24 : 28;
   const boxX = 12;
   const boxY = 10;
 
@@ -213,10 +224,19 @@ function drawStatusBanner(ctx, width, result) {
   ctx.fill();
   ctx.stroke();
 
+  ctx.save();
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(boxX, boxY, boxW, boxH, 8);
+  } else {
+    ctx.rect(boxX, boxY, boxW, boxH);
+  }
+  ctx.clip();
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, boxX + 12, boxY + boxH / 2 + 0.5);
+  ctx.restore();
   ctx.restore();
 }
 
@@ -257,11 +277,12 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
   const totalTeethSpan = isIdler ? (n1 + nIdler + n2) : (n1 + n2);
   const maxTeethHeight = isIdler ? Math.max(n1, nIdler, n2) : Math.max(n1, n2);
 
-  const padX = 36;
-  const topReserve = 62;
-  const bottomReserve = 58;
+  const isNarrow = width < 440;
+  const padX = isNarrow ? 22 : 36;
+  const topReserve = Math.max(48, Math.round(height * 0.155));
+  const bottomReserve = Math.max(44, Math.round(height * 0.145));
   const availW = Math.max(120, width - padX * 2);
-  const availH = Math.max(100, height - topReserve - bottomReserve);
+  const availH = Math.max(80, height - topReserve - bottomReserve);
 
   // Span includes ~2.2 * module margin horizontally and vertically for teeth & direction arcs
   const mFitX = availW / (totalTeethSpan + 2.2);
@@ -331,7 +352,24 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
     drawDirectionArc(ctx, xIdler, cy, rIdler + addendum, result.omegaIdler, COLORS.accent);
     drawDirectionArc(ctx, x2, cy, r2 + addendum, result.omega2, COLORS.output);
 
-    const labelTop = cy + Math.max(r1, rIdler, r2) + addendum + 12;
+    const maxBottomY = height - (isNarrow ? 28 : 34);
+    let labelTop = Math.min(maxBottomY, cy + Math.max(r1, rIdler, r2) + addendum + 10);
+    const adjacentClose = (xIdler - x1) < 125 || (x2 - xIdler) < 125;
+    let idlerBottomY = labelTop;
+
+    if (adjacentClose) {
+      const idlerArcClear = Math.abs(result.omegaIdler) >= 1e-3 ? 18 : 6;
+      const idlerLabelH = isNarrow ? 28 : 34;
+      const idlerAboveY = cy - rIdler - addendum - idlerArcClear - idlerLabelH;
+      if (idlerAboveY >= 40) {
+        idlerBottomY = idlerAboveY;
+      } else {
+        const staggerStep = isNarrow ? 26 : 32;
+        labelTop = Math.min(labelTop, maxBottomY - staggerStep);
+        idlerBottomY = labelTop + staggerStep;
+      }
+    }
+
     drawGearLabel(ctx, {
       cx: x1,
       bottomY: labelTop,
@@ -340,15 +378,19 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       omega: result.omega1,
       torque: result.torque1,
       color: COLORS.input,
+      width,
+      compact: adjacentClose,
     });
     drawGearLabel(ctx, {
       cx: xIdler,
-      bottomY: labelTop,
+      bottomY: idlerBottomY,
       title: 'เฟืองกลาง',
       teeth: nIdler,
       omega: result.omegaIdler,
       torque: null,
       color: COLORS.accent,
+      width,
+      compact: adjacentClose,
     });
     drawGearLabel(ctx, {
       cx: x2,
@@ -358,6 +400,8 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       omega: result.omega2,
       torque: result.torque2,
       color: COLORS.output,
+      width,
+      compact: adjacentClose,
     });
   } else {
     // 2-gear mode: Driven valley at local PI/n2 aligns with left contact point (PI) at phi1=0.
@@ -389,7 +433,9 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
     drawDirectionArc(ctx, x1, cy, r1 + addendum, result.omega1, COLORS.input);
     drawDirectionArc(ctx, x2, cy, r2 + addendum, result.omega2, COLORS.output);
 
-    const labelTop = cy + Math.max(r1, r2) + addendum + 12;
+    const maxBottomY = height - (isNarrow ? 28 : 34);
+    const labelTop = Math.min(maxBottomY, cy + Math.max(r1, r2) + addendum + 10);
+    const pairClose = (x2 - x1) < 125;
     drawGearLabel(ctx, {
       cx: x1,
       bottomY: labelTop,
@@ -398,6 +444,8 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       omega: result.omega1,
       torque: result.torque1,
       color: COLORS.input,
+      width,
+      compact: pairClose,
     });
     drawGearLabel(ctx, {
       cx: x2,
@@ -407,6 +455,8 @@ export function renderGearTrain(canvas, state, result, animState = {}) {
       omega: result.omega2,
       torque: result.torque2,
       color: COLORS.output,
+      width,
+      compact: pairClose,
     });
   }
 

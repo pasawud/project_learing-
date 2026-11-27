@@ -37,6 +37,11 @@ runSuite('Lab Registry Invariants', [
       assertTrue(typeof lab.title === 'string' && lab.title.length > 0, `missing title on ${lab.id}`);
       assertTrue(typeof lab.subtitle === 'string' && lab.subtitle.length > 0, `missing subtitle on ${lab.id}`);
       assertTrue(Array.isArray(lab.keyVariables) && lab.keyVariables.length > 0, `missing keyVariables on ${lab.id}`);
+      assertTrue(lab.defaultState && typeof lab.defaultState === 'object', `missing defaultState on ${lab.id}`);
+      assertTrue(lab.defaultAnimState && typeof lab.defaultAnimState === 'object', `missing defaultAnimState on ${lab.id}`);
+      assertTrue(Array.isArray(lab.controlsSchema) && lab.controlsSchema.length > 0, `missing controlsSchema on ${lab.id}`);
+      assertTrue(typeof lab.stepAnimation === 'function', `missing stepAnimation on ${lab.id}`);
+      assertTrue(typeof lab.render === 'function', `missing render on ${lab.id}`);
     }
   }],
   ['getLabById and filterLabsByCategory resolve labs and handle unknown inputs safely', () => {

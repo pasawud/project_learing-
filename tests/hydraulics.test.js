@@ -5,7 +5,11 @@ import { hydraulicsLab } from '../src/labs/hydraulics/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const points = [];
   const noop = () => {};
+  const recordPt = (x, y) => {
+    points.push({ x, y });
+  };
   const ctx = {
     setTransform: noop,
     clearRect: noop,
@@ -15,8 +19,8 @@ function createMockCanvas(width = 640, height = 400) {
     translate: noop,
     rotate: noop,
     beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
+    moveTo: recordPt,
+    lineTo: recordPt,
     closePath: noop,
     arc: noop,
     rect: noop,
@@ -50,6 +54,7 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    points,
     canvas: {
       clientWidth: width,
       clientHeight: height,
@@ -151,16 +156,22 @@ runSuite('Hydraulics Lab Contract', [
       { F1: 80, d1: 2, d2: 30, dx1: 10, fluid: 'glycerin' },
       { F1: 120, d1: 10, d2: 6, dx1: 2, fluid: 'water' },
     ];
-    for (const params of cases) {
-      const mock = createMockCanvas(640, 400);
-      const res = hydraulicsLab.compute(params);
-      hydraulicsLab.render(mock.canvas, params, res, hydraulicsLab.defaultAnimState);
-      assertTrue(mock.texts.some((t) => t.text.includes('F₁') || t.text.includes('F1')));
-      assertTrue(mock.texts.some((t) => t.text.includes('F₂') || t.text.includes('F2')));
-      assertTrue(mock.texts.some((t) => t.text.includes('kPa')));
-      for (const t of mock.texts) {
-        assertTrue(t.x >= 0 && t.x <= 640, `label x out of bounds: ${t.text} at ${t.x}`);
-        assertTrue(t.y >= 0 && t.y <= 400, `label y out of bounds: ${t.text} at ${t.y}`);
+    for (const [w, h] of [[640, 400], [300, 225]]) {
+      for (const params of cases) {
+        const mock = createMockCanvas(w, h);
+        const res = hydraulicsLab.compute(params);
+        hydraulicsLab.render(mock.canvas, params, res, hydraulicsLab.defaultAnimState);
+        assertTrue(mock.texts.some((t) => t.text.includes('F₁') || t.text.includes('F1')));
+        assertTrue(mock.texts.some((t) => t.text.includes('F₂') || t.text.includes('F2')));
+        assertTrue(mock.texts.some((t) => t.text.includes('kPa')));
+        for (const t of mock.texts) {
+          assertTrue(t.x >= 0 && t.x <= w, `label x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
+          assertTrue(t.y >= 0 && t.y <= h, `label y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+        }
+        for (const pt of mock.points) {
+          assertTrue(pt.x >= 0 && pt.x <= w + 0.5, `point x out of bounds (${w}x${h}): ${pt.x}`);
+          assertTrue(pt.y >= 0 && pt.y <= h + 0.5, `point y out of bounds (${w}x${h}): ${pt.y}`);
+        }
       }
     }
   }],

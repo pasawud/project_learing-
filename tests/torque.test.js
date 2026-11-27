@@ -5,32 +5,61 @@ import { torqueLab } from '../src/labs/torque/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const worldPoints = [];
+  const stateStack = [];
+  let current = { tx: 0, ty: 0, rot: 0 };
   const noop = () => {};
+  const toWorld = (x, y) => {
+    const cos = Math.cos(current.rot);
+    const sin = Math.sin(current.rot);
+    return {
+      x: current.tx + x * cos - y * sin,
+      y: current.ty + x * sin + y * cos,
+    };
+  };
+  const recordPt = (x, y) => {
+    const pt = toWorld(x, y);
+    worldPoints.push({ x: pt.x, y: pt.y, strokeStyle: ctx.strokeStyle });
+  };
   const ctx = {
     setTransform: noop,
     clearRect: noop,
     fillRect: noop,
-    save: noop,
-    restore: noop,
-    translate: noop,
-    rotate: noop,
+    save: () => {
+      stateStack.push({ ...current });
+    },
+    restore: () => {
+      if (stateStack.length > 0) current = stateStack.pop();
+    },
+    translate: (dx, dy) => {
+      const pt = toWorld(dx, dy);
+      current.tx = pt.x;
+      current.ty = pt.y;
+    },
+    rotate: (rad) => {
+      current.rot += rad;
+    },
     beginPath: noop,
-    moveTo: noop,
-    lineTo: noop,
+    moveTo: recordPt,
+    lineTo: recordPt,
     closePath: noop,
     arc: noop,
     rect: noop,
     roundRect: noop,
     fill: noop,
     stroke: noop,
+    clip: noop,
     setLineDash: noop,
     createRadialGradient: () => ({ addColorStop: noop }),
     measureText: (str) => ({ width: String(str ?? '').length * 7 }),
     fillText: (text, x, y) => {
+      const widthPx = String(text ?? '').length * 7;
+      const pt = toWorld(x, y);
       texts.push({
         text: String(text),
-        x,
-        y,
+        x: pt.x,
+        y: pt.y,
+        width: widthPx,
         align: ctx.textAlign,
         baseline: ctx.textBaseline,
       });
@@ -46,6 +75,7 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    worldPoints,
     canvas: {
       clientWidth: width,
       clientHeight: height,
@@ -175,5 +205,51 @@ runSuite('Torque Lab Contract', [
     const balRes = torqueLab.compute(balState);
     torqueLab.render(balMock.canvas, balState, balRes, { angleRad: 0, angularVel: 0 });
     assertTrue(balMock.texts.some((t) => t.text.includes('สมดุล')));
+
+    const uniKnowledge = torqueLab.getKnowledge(balState, balRes, 'university');
+    assertTrue(uniKnowledge.formulas[0].tex.includes('\\ddot{\\theta}'), 'balance university formula should use theta');
+    assertTrue(!uniKnowledge.formulas[0].tex.includes('\\ddot{\\alpha}'), 'balance university formula should not use alpha for angle');
+  }],
+  ['renderTorqueLab keeps balance arrows above ground and mobile 300x225 coords in bounds', () => {
+    const tiltRad = (22 * Math.PI) / 180;
+    for (const [w, h] of [[640, 400], [300, 225]]) {
+      for (const angleRad of [tiltRad, -tiltRad, 0]) {
+        const mock = createMockCanvas(w, h);
+        const state = { mode: 'balance', r1: 3.0, F1: 100, r2: 3.0, F2: 100 };
+        const res = torqueLab.compute(state);
+        torqueLab.render(mock.canvas, state, res, { angleRad, angularVel: 0 });
+        for (const t of mock.texts) {
+          assertTrue(t.x >= 0 && t.x <= w, `balance text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
+          assertTrue(t.y >= 0 && t.y <= h, `balance text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+        }
+        const groundY = h - Math.round(Math.min(40, Math.max(24, h * 0.095)));
+        for (const pt of mock.worldPoints) {
+          assertTrue(pt.x >= 0 && pt.x <= w + 0.5, `balance pt x out of bounds (${w}x${h}): ${pt.x}`);
+          assertTrue(pt.y >= 0 && pt.y <= h + 0.5, `balance pt y out of bounds (${w}x${h}): ${pt.y}`);
+          if (pt.strokeStyle === '#4f46e5' || pt.strokeStyle === '#ea580c') {
+            assertTrue(pt.y < groundY, `balance force arrow/marker pierced groundY (${groundY}): ${pt.y}`);
+          }
+        }
+      }
+
+      for (const params of [
+        { r: 3.0, F: 100, thetaDeg: 90 },
+        { r: 3.0, F: 100, thetaDeg: 15 },
+        { r: 0.2, F: 40, thetaDeg: 165 },
+      ]) {
+        const mock = createMockCanvas(w, h);
+        const state = { ...torqueLab.defaultState, mode: 'wrench', ...params };
+        const res = torqueLab.compute(state);
+        torqueLab.render(mock.canvas, state, res, torqueLab.defaultAnimState);
+        for (const t of mock.texts) {
+          assertTrue(t.x >= 0 && t.x <= w, `wrench text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
+          assertTrue(t.y >= 0 && t.y <= h, `wrench text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+        }
+        const tauLabel = mock.texts.find((t) => t.text.startsWith('τ = '));
+        assertTrue(Boolean(tauLabel), 'missing tau label');
+        const leftEdge = tauLabel.align === 'right' ? tauLabel.x - tauLabel.width : tauLabel.x;
+        assertTrue(leftEdge >= 12, `tau label left-clipped on ${w}x${h}: leftEdge=${leftEdge}`);
+      }
+    }
   }],
 ]);

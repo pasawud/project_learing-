@@ -23,10 +23,11 @@ function drawRoundedBox(ctx, x, y, w, h, radius) {
 
 function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.save();
-  ctx.font = '600 12px "IBM Plex Sans Thai", sans-serif';
+  const isNarrow = width < 440;
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 24);
-  const boxH = 26;
+  const boxH = isNarrow ? 24 : 26;
   const boxX = 12;
   const boxY = 10;
 
@@ -37,10 +38,14 @@ function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.fill();
   ctx.stroke();
 
+  ctx.save();
+  drawRoundedBox(ctx, boxX, boxY, boxW, boxH, 8);
+  ctx.clip();
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, boxX + 11, boxY + boxH / 2 + 0.5);
+  ctx.restore();
   ctx.restore();
 }
 
@@ -61,31 +66,36 @@ function renderPendulumMode(ctx, width, height, result, animState) {
     : [{ t: currentT, theta }];
 
   // Partition canvas cleanly: upper pendulum stage + lower synchronized theta(t) trace
-  const plotH = Math.max(82, Math.min(108, Math.round(height * 0.27)));
-  const plotY = height - plotH - 12;
-  const plotX = 52;
-  const plotW = Math.max(160, width - plotX - 18);
+  const isNarrow = width < 440;
+  const plotH = Math.max(54, Math.min(108, Math.round(height * 0.26)));
+  const plotBottomMargin = Math.round(Math.max(8, Math.min(14, height * 0.035)));
+  const plotY = height - plotH - plotBottomMargin;
+  const plotX = Math.max(38, Math.min(52, Math.round(width * 0.14)));
+  const plotW = Math.max(120, width - plotX - 16);
 
   const pivotX = Math.round(width * 0.5);
-  const pivotY = 56;
-  const maxRopePx = Math.max(66, plotY - pivotY - 46);
+  const pivotY = Math.round(Math.max(44, Math.min(58, height * 0.145)));
+  const bobRadius = Math.round(Math.max(10, Math.min(15, Math.min(width, height) * 0.042)));
+  const maxRopePx = Math.max(24, plotY - pivotY - (bobRadius + 22));
   const minRopePx = Math.min(54, maxRopePx * 0.52);
-  const ropePx = minRopePx + ((L - 0.5) / 3.5) * (maxRopePx - minRopePx);
+  const lengthNorm = Math.max(0, Math.min(1, (L - 0.5) / 3.5));
+  const ropePx = minRopePx + lengthNorm * (maxRopePx - minRopePx);
 
   // Ceiling mount bar
   ctx.save();
   ctx.strokeStyle = '#64748b';
   ctx.lineWidth = 3;
   ctx.lineCap = 'round';
+  const mountHalf = Math.min(46, Math.round(width * 0.14));
   ctx.beginPath();
-  ctx.moveTo(pivotX - 46, pivotY);
-  ctx.lineTo(pivotX + 46, pivotY);
+  ctx.moveTo(pivotX - mountHalf, pivotY);
+  ctx.lineTo(pivotX + mountHalf, pivotY);
   ctx.stroke();
 
   // Subtle hatch ticks above mount
   ctx.lineWidth = 1.4;
   ctx.strokeStyle = '#94a3b8';
-  for (let x = pivotX - 38; x <= pivotX + 38; x += 12) {
+  for (let x = pivotX - mountHalf + 8; x <= pivotX + mountHalf - 8; x += 12) {
     ctx.beginPath();
     ctx.moveTo(x, pivotY);
     ctx.lineTo(x + 6, pivotY - 7);
@@ -100,7 +110,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   ctx.setLineDash([5, 4]);
   ctx.beginPath();
   ctx.moveTo(pivotX, pivotY);
-  ctx.lineTo(pivotX, pivotY + ropePx + 14);
+  ctx.lineTo(pivotX, Math.min(plotY - 22, pivotY + ropePx + 12));
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.restore();
@@ -108,7 +118,6 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   // Bob world coordinates (positive theta swings right of vertical)
   const bobX = pivotX + ropePx * Math.sin(theta);
   const bobY = pivotY + ropePx * Math.cos(theta);
-  const bobRadius = 15;
 
   // Angle arc from vertical down (pi/2) to current string angle (pi/2 - theta)
   const thetaDeg = (theta * 180) / Math.PI;
@@ -205,13 +214,19 @@ function renderPendulumMode(ctx, width, height, result, animState) {
 
   // Left-side parameter summary card (clear of central swing area and trace graph)
   ctx.save();
-  ctx.font = '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(`L = ${formatNumber(L, 1)} m`, 16, 48);
-  ctx.fillText(`g = ${formatNumber(g, 2)} m/s² (${getGravityLabel(g)})`, 16, 66);
-  ctx.fillText(`T = ${formatNumber(periodSmall, 2)} s  •  f = ${formatNumber(frequency, 2)} Hz`, 16, 84);
+  if (isNarrow) {
+    ctx.fillText(`L = ${formatNumber(L, 1)} m`, 12, 40);
+    ctx.fillText(`g = ${formatNumber(g, 2)} m/s²`, 12, 54);
+    ctx.fillText(`T = ${formatNumber(periodSmall, 2)} s`, 12, 68);
+  } else {
+    ctx.fillText(`L = ${formatNumber(L, 1)} m`, 16, 48);
+    ctx.fillText(`g = ${formatNumber(g, 2)} m/s² (${getGravityLabel(g)})`, 16, 66);
+    ctx.fillText(`T = ${formatNumber(periodSmall, 2)} s  •  f = ${formatNumber(frequency, 2)} Hz`, 16, 84);
+  }
   ctx.restore();
 
   // Synchronized scrolling theta(t) trace box at bottom
@@ -312,10 +327,11 @@ function renderWaveMode(ctx, width, height, result, animState) {
   const { frequency, amplitude, speed, wavelength, period } = result;
   const waveTime = Number.isFinite(Number(animState.waveTime)) ? Number(animState.waveTime) : 0;
 
-  const plotX = 52;
-  const plotW = Math.max(180, width - plotX - 24);
-  const axisY = Math.round(height * 0.51);
-  const maxAmpPx = Math.max(36, Math.min(82, Math.round(height * 0.21)));
+  const isNarrow = width < 440;
+  const plotX = Math.max(34, Math.min(52, Math.round(width * 0.12)));
+  const plotW = Math.max(160, width - plotX - (isNarrow ? 16 : 24));
+  const axisY = Math.round(height * 0.53);
+  const maxAmpPx = Math.max(28, Math.min(82, Math.round(height * 0.19)));
   const ampPx = (amplitude / 80) * maxAmpPx;
   const pxPerCm = plotW / WAVE_SPAN_CM;
 
@@ -407,21 +423,36 @@ function renderWaveMode(ctx, width, height, result, animState) {
     ctx.restore();
   }
 
-  // Wavelength (lambda) bracket across two adjacent crests above the wave
-  const bracketY = axisY - maxAmpPx - 20;
-  // First crest occurs where kx - wt = pi/2 + 2*pi*n => x = (pi/2 + wt + 2*pi*n) / k
+  // Wavelength (lambda) bracket above the wave (or centered scale segment when needed)
+  const bracketY = Math.max(54, axisY - maxAmpPx - (isNarrow ? 12 : 20));
   const phaseShiftCm = (speed * waveTime) % wavelength;
-  let crest1Cm = wavelength * 0.25 + phaseShiftCm;
-  while (crest1Cm < 0) crest1Cm += wavelength;
-  while (crest1Cm > wavelength) crest1Cm -= wavelength;
+  let crest1Cm = (0.25 * wavelength + phaseShiftCm) % wavelength;
+  if (crest1Cm < 0) crest1Cm += wavelength;
   const crest2Cm = crest1Cm + wavelength;
+
+  let trough1Cm = (0.75 * wavelength + phaseShiftCm) % wavelength;
+  if (trough1Cm < 0) trough1Cm += wavelength;
+  const trough2Cm = trough1Cm + wavelength;
 
   ctx.save();
   ctx.strokeStyle = COLORS.input;
   ctx.fillStyle = COLORS.input;
   ctx.lineWidth = 2;
+  const bracketFont = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
 
-  if (crest2Cm <= WAVE_SPAN_CM + 1) {
+  if (wavelength > WAVE_SPAN_CM) {
+    // Only show (> สเกลจอ 240 cm) when wavelength actually exceeds WAVE_SPAN_CM
+    const x1 = plotX + 14;
+    const x2 = plotX + plotW - 14;
+    drawArrow(ctx, x1, bracketY, x2, bracketY, {
+      color: COLORS.input,
+      lineWidth: 2,
+      headLength: 8,
+      font: bracketFont,
+      label: `λ = ${formatNumber(wavelength, 1)} cm (> สเกลจอ ${WAVE_SPAN_CM} cm)`,
+      labelOffset: { x: 0, y: -11 },
+    });
+  } else if (crest2Cm <= WAVE_SPAN_CM + 1) {
     const x1 = plotX + crest1Cm * pxPerCm;
     const x2 = plotX + crest2Cm * pxPerCm;
     ctx.beginPath();
@@ -442,21 +473,54 @@ function renderWaveMode(ctx, width, height, result, animState) {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = bracketFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`λ = ${formatNumber(wavelength, 1)} cm`, (x1 + x2) / 2, bracketY - 3);
+  } else if (trough2Cm <= WAVE_SPAN_CM + 1) {
+    // Fall back to two troughs when both fit within [0, WAVE_SPAN_CM]
+    const x1 = plotX + trough1Cm * pxPerCm;
+    const x2 = plotX + trough2Cm * pxPerCm;
+    ctx.beginPath();
+    ctx.moveTo(x1, bracketY + 6);
+    ctx.lineTo(x1, bracketY);
+    ctx.lineTo(x2, bracketY);
+    ctx.lineTo(x2, bracketY + 6);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(79, 70, 229, 0.28)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x1, bracketY + 6);
+    ctx.lineTo(x1, axisY + ampPx);
+    ctx.moveTo(x2, bracketY + 6);
+    ctx.lineTo(x2, axisY + ampPx);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = bracketFont;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`λ = ${formatNumber(wavelength, 1)} cm`, (x1 + x2) / 2, bracketY - 3);
+  } else {
+    // When wavelength <= 240 cm but neither two crests nor two troughs fit simultaneously,
+    // draw a centered horizontal scale segment of length wavelength * pxPerCm.
+    const spanPx = wavelength * pxPerCm;
+    const x1 = plotX + (plotW - spanPx) / 2;
+    const x2 = x1 + spanPx;
+    ctx.beginPath();
+    ctx.moveTo(x1, bracketY + 5);
+    ctx.lineTo(x1, bracketY - 3);
+    ctx.moveTo(x1, bracketY + 1);
+    ctx.lineTo(x2, bracketY + 1);
+    ctx.moveTo(x2, bracketY + 5);
+    ctx.lineTo(x2, bracketY - 3);
+    ctx.stroke();
+
+    ctx.font = bracketFont;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.fillText(`λ = ${formatNumber(wavelength, 1)} cm`, (x1 + x2) / 2, bracketY - 4);
-  } else {
-    // When lambda > 240 cm, show scale reference arrow across the visible span
-    const x1 = plotX + 14;
-    const x2 = plotX + plotW - 14;
-    drawArrow(ctx, x1, bracketY, x2, bracketY, {
-      color: COLORS.input,
-      lineWidth: 2,
-      headLength: 8,
-      label: `λ = ${formatNumber(wavelength, 1)} cm (> สเกลจอ ${WAVE_SPAN_CM} cm)`,
-      labelOffset: { x: 0, y: -12 },
-    });
   }
   ctx.restore();
 
@@ -500,22 +564,28 @@ function renderWaveMode(ctx, width, height, result, animState) {
   ctx.restore();
 
   // Wave propagation direction arrow (bottom right above footer)
-  const footerY = height - 22;
-  drawArrow(ctx, width - 154, footerY - 26, width - 30, footerY - 26, {
+  const footerY = height - (isNarrow ? 14 : 22);
+  const arrowRightX = width - (isNarrow ? 16 : 30);
+  const arrowLeftX = Math.max(plotX + 40, arrowRightX - (isNarrow ? 92 : 124));
+  drawArrow(ctx, arrowLeftX, footerY - (isNarrow ? 20 : 26), arrowRightX, footerY - (isNarrow ? 20 : 26), {
     color: COLORS.accent,
-    lineWidth: 2.6,
-    headLength: 9,
+    lineWidth: isNarrow ? 2.2 : 2.6,
+    headLength: isNarrow ? 7 : 9,
+    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif',
     label: `v = ${formatNumber(speed, 0)} cm/s`,
-    labelOffset: { x: 0, y: -12 },
+    labelOffset: { x: 0, y: isNarrow ? -10 : -12 },
   });
 
   // Bottom x-scale & explanatory legend
   ctx.save();
-  ctx.font = '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('จุดสีส้ม/น้ำเงิน = อนุภาคตัวกลางสั่นขึ้น-ลง (SHM) • คลื่นส่งผ่านพลังงานไปทางขวา', 16, footerY);
+  const footerText = isNarrow
+    ? 'จุด = อนุภาคสั่นขึ้น-ลง (SHM) • คลื่นส่งพลังงานไปขวา'
+    : 'จุดสีส้ม/น้ำเงิน = อนุภาคตัวกลางสั่นขึ้น-ลง (SHM) • คลื่นส่งผ่านพลังงานไปทางขวา';
+  ctx.fillText(footerText, isNarrow ? 12 : 16, footerY);
   ctx.restore();
 
   drawStatusBanner(
