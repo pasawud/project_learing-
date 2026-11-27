@@ -3,6 +3,59 @@ import { runSuite, assertEqual, assertNear, assertTrue } from './assert.js';
 import { computeWrenchTorque, computeBalanceBeam, stepBeamMotion } from '../src/labs/torque/physics.js';
 import { torqueLab } from '../src/labs/torque/index.js';
 
+function createMockCanvas(width = 640, height = 400) {
+  const texts = [];
+  const noop = () => {};
+  const ctx = {
+    setTransform: noop,
+    clearRect: noop,
+    fillRect: noop,
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    closePath: noop,
+    arc: noop,
+    rect: noop,
+    roundRect: noop,
+    fill: noop,
+    stroke: noop,
+    setLineDash: noop,
+    createRadialGradient: () => ({ addColorStop: noop }),
+    measureText: (str) => ({ width: String(str ?? '').length * 7 }),
+    fillText: (text, x, y) => {
+      texts.push({
+        text: String(text),
+        x,
+        y,
+        align: ctx.textAlign,
+        baseline: ctx.textBaseline,
+      });
+    },
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    font: '',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+  };
+  return {
+    texts,
+    canvas: {
+      clientWidth: width,
+      clientHeight: height,
+      width,
+      height,
+      getContext: () => ctx,
+    },
+  };
+}
+
 runSuite('Torque Physics', [
   ['wrench torque at 90 deg equals r * F', () => {
     const res = computeWrenchTorque({ r: 1.5, F: 40, thetaDeg: 90 });
@@ -92,5 +145,35 @@ runSuite('Torque Lab Contract', [
       const telemetry = torqueLab.getTelemetry(state, res, 'university');
       assertTrue(Array.isArray(telemetry) && telemetry.length >= 3);
     }
+  }],
+  ['renderTorqueLab keeps r and rPerp labels separated across 15..165 deg and renders balance mode', () => {
+    for (const rVal of [0.2, 1.5, 3.0]) {
+      for (const thetaDeg of [15, 30, 70, 85, 90, 95, 110, 150, 165]) {
+        const mock = createMockCanvas();
+        const state = { ...torqueLab.defaultState, mode: 'wrench', r: rVal, F: 40, thetaDeg };
+        const res = torqueLab.compute(state);
+        torqueLab.render(mock.canvas, state, res, torqueLab.defaultAnimState);
+
+        const rLabel = mock.texts.find((t) => t.text.startsWith('r = '));
+        const rPerpLabel = mock.texts.find((t) => t.text.startsWith('r⊥ = '));
+        assertTrue(Boolean(rLabel) && Boolean(rPerpLabel), `missing labels at r=${rVal}, theta=${thetaDeg}`);
+
+        const rCenterY = rLabel.baseline === 'top' ? rLabel.y + 6 : rLabel.y;
+        const rPerpCenterY = rPerpLabel.baseline === 'bottom'
+          ? rPerpLabel.y - 6
+          : rPerpLabel.baseline === 'top'
+            ? rPerpLabel.y + 6
+            : rPerpLabel.y;
+        const dy = Math.abs(rCenterY - rPerpCenterY);
+        const dx = Math.abs(rLabel.x - rPerpLabel.x);
+        assertTrue(dy >= 16 || dx >= 50, `labels overlap at r=${rVal}, theta=${thetaDeg} (dx=${dx}, dy=${dy})`);
+      }
+    }
+
+    const balMock = createMockCanvas();
+    const balState = { mode: 'balance', r1: 1.0, F1: 60, r2: 3.0, F2: 20 };
+    const balRes = torqueLab.compute(balState);
+    torqueLab.render(balMock.canvas, balState, balRes, { angleRad: 0, angularVel: 0 });
+    assertTrue(balMock.texts.some((t) => t.text.includes('สมดุล')));
   }],
 ]);

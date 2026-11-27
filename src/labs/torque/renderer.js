@@ -111,9 +111,9 @@ function drawTorqueArc(ctx, cx, cy, radius, torque) {
   ctx.fill();
 
   ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'bottom';
-  ctx.fillText(`τ = ${formatNumber(torque, 1)} N·m`, cx, cy - radius - 6);
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`τ = ${formatNumber(torque, 1)} N·m`, cx - radius - 8, cy);
   ctx.restore();
 }
 
@@ -224,15 +224,28 @@ function renderWrenchMode(ctx, width, height, result) {
     ctx.stroke();
   }
 
-  // Label for r_perp placed slightly offset from midpoint of OQ
+  // Label for r_perp kept clear of the r label (py + 16), torque arc, and force vector across 15..165 deg.
   const midX = (px + qx) / 2;
   const midY = (py + qy) / 2;
-  const labelShiftX = Math.abs(thetaDeg - 90) < 12 ? 0 : -18;
-  const labelShiftY = thetaDeg <= 90 ? 14 : -14;
   ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX + labelShiftX, midY + labelShiftY);
+  if (Math.abs(thetaDeg - 90) <= 18) {
+    ctx.textAlign = 'center';
+    if (armPx >= 90) {
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, Math.min(midY, py) - 20);
+    } else {
+      ctx.textBaseline = 'top';
+      ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX, py + 36);
+    }
+  } else if (thetaDeg < 72) {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX - 14, Math.max(midY + 12, py + 38));
+  } else {
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`r⊥ = ${formatNumber(rPerp, 2)} m`, midX - 14, Math.min(midY - 8, py - 24));
+  }
   ctx.restore();
 
   // Angle arc theta between +x reference and force vector
