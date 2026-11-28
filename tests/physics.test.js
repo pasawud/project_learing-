@@ -21,6 +21,10 @@ import {
   getLabById,
   filterLabsByCategory,
 } from '../src/labs/registry.js';
+import {
+  LIBRARY_ENTRIES,
+  getLibraryEntriesForLab,
+} from '../src/library/catalog.js';
 
 runSuite('Lab Registry Invariants', [
   ['LAB_CATEGORIES defines all, engineering, science, and vex-iq entries', () => {
@@ -103,12 +107,35 @@ runSuite('Lab Registry Invariants', [
     }
   }],
   ['parseRoute resolves Hub, Lab, Library catalog, and Library detail routes safely', () => {
+    assertEqual(parseRoute('').view, 'hub');
+    assertEqual(parseRoute('#').view, 'hub');
     assertEqual(parseRoute('#/').view, 'hub');
     assertEqual(parseRoute('#/lab/gears').view, 'lab');
     assertEqual(parseRoute('#/lab/gears').labId, 'gears');
+    assertEqual(parseRoute('#/lab/gears/').view, 'lab');
+    assertEqual(parseRoute('#/lab/gears/').labId, 'gears');
     assertEqual(parseRoute('#/library').view, 'library');
+    assertEqual(parseRoute('#/library/').view, 'library');
+    assertEqual(parseRoute('#/library?q=pid').view, 'library');
     const detail = parseRoute('#/library/ctrl-pid-antiwindup');
     assertEqual(detail.view, 'library-detail');
     assertEqual(detail.entryId, 'ctrl-pid-antiwindup');
+    const detailSlash = parseRoute('#/library/ctrl-pid-antiwindup/');
+    assertEqual(detailSlash.view, 'library-detail');
+    assertEqual(detailSlash.entryId, 'ctrl-pid-antiwindup');
+    assertEqual(parseRoute('#/foo').view, 'not-found');
+    assertEqual(parseRoute('#/lab/').view, 'not-found');
+  }],
+  ['library entries cross-link cleanly to valid labs and expose reverse lookup', () => {
+    for (const entry of LIBRARY_ENTRIES) {
+      if (entry.relatedLabId) {
+        assertTrue(Boolean(getLabById(entry.relatedLabId)), `broken relatedLabId "${entry.relatedLabId}" on ${entry.id}`);
+      }
+    }
+    assertEqual(getLibraryEntriesForLab('vex-iq-pid').length, 4);
+    assertEqual(getLibraryEntriesForLab('vex-iq-drivetrain').length, 2);
+    assertEqual(getLibraryEntriesForLab('gears').length, 1);
+    assertEqual(getLibraryEntriesForLab('torque').length, 0);
+    assertEqual(getLibraryEntriesForLab(null).length, 0);
   }],
 ]);

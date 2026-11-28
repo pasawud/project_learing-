@@ -888,3 +888,8 @@ export function filterLibraryEntries({ query = '', category = 'all', level = 'al
     return haystack.includes(q);
   });
 }
+
+export function getLibraryEntriesForLab(labId) {
+  if (typeof labId !== 'string' || !labId) return [];
+  return LIBRARY_ENTRIES.filter((entry) => entry.relatedLabId === labId);
+}

@@ -22,6 +22,7 @@ import {
   getLabById,
 } from './labs/registry.js';
 import { mountLibraryCatalog, mountLibraryDetail } from './library/view.js';
+import { getLibraryEntriesForLab, getLibraryEntryById } from './library/catalog.js';
 
 const CATEGORY_LABELS = Object.freeze({
   engineering: 'วิศวกรรม (Engineering)',
@@ -109,14 +110,16 @@ function getLabIconSvg(labId) {
 }
 
 export function parseRoute(hash) {
-  const raw = String(hash ?? '').replace(/^#/, '');
-  if (!raw || raw === '/') {
+  const withoutHash = String(hash ?? '').replace(/^#/, '');
+  const withoutQuery = withoutHash.split('?')[0];
+  const raw = withoutQuery.replace(/\/+$/, '');
+  if (!raw) {
     return { view: 'hub' };
   }
   if (raw === '/library') {
     return { view: 'library' };
   }
-  const libMatch = raw.match(/^\/library\/([^/?#]+)$/);
+  const libMatch = raw.match(/^\/library\/([^/]+)$/);
   if (libMatch) {
     let entryId = libMatch[1];
     try {
@@ -126,7 +129,7 @@ export function parseRoute(hash) {
     }
     return { view: 'library-detail', entryId };
   }
-  const labMatch = raw.match(/^\/lab\/([^/?#]+)$/);
+  const labMatch = raw.match(/^\/lab\/([^/]+)$/);
   if (labMatch) {
     let labId = labMatch[1];
     try {
@@ -136,7 +139,7 @@ export function parseRoute(hash) {
     }
     return { view: 'lab', labId };
   }
-  return { view: 'hub' };
+  return { view: 'not-found', path: raw };
 }
 
 export function boot() {
@@ -157,9 +160,10 @@ export function boot() {
 
   function syncPrimaryNav(routeView) {
     const isLibrary = routeView === 'library' || routeView === 'library-detail';
+    const isLabs = routeView === 'hub' || routeView === 'lab';
     for (const link of navLinks) {
-      const targetIsLib = link.dataset.nav === 'library';
-      const active = isLibrary ? targetIsLib : !targetIsLib;
+      const target = link.dataset.nav;
+      const active = (target === 'library' && isLibrary) || (target === 'labs' && isLabs);
       link.classList.toggle('is-active', active);
       link.setAttribute('aria-current', active ? 'page' : 'false');
     }
@@ -277,6 +281,23 @@ export function boot() {
     activeDepthHandler = null;
   }
 
+  function renderNotFound(path) {
+    cleanupView();
+    appEl.innerHTML = `
+      <section class="empty-state">
+        <h1 class="lab-title">ไม่พบหน้าที่ต้องการ “${escapeHtml(path)}”</h1>
+        <p>
+          เส้นทางที่ระบุไม่ถูกต้องหรือไม่มีอยู่ในระบบ (Page not found) — กรุณาเลือกกลับหน้าหลักหรือไปยังคลังโค้ด &amp; สูตร
+        </p>
+        <div class="library-detail-actions" style="justify-content: center;">
+          <a href="#/" class="btn-primary">← กลับหน้าหลัก (Back to Hub)</a>
+          <a href="#/library" class="btn-secondary">ไปยังคลังโค้ด &amp; สูตร (Library) →</a>
+        </div>
+      </section>
+    `;
+    activeDepthHandler = null;
+  }
+
   function renderLab(lab) {
     cleanupView();
 
@@ -290,6 +311,25 @@ export function boot() {
     let isPlaying = true;
     let rafId = null;
     let lastTimestamp = null;
+
+    const relatedEntries = getLibraryEntriesForLab(lab.id);
+    const relatedCodeHtml = relatedEntries.length > 0
+      ? `
+        <section class="panel-card related-code-card">
+          <h2 class="panel-title">โค้ด &amp; สูตรที่เกี่ยวข้อง (Related Code)</h2>
+          <ul class="related-code-list">
+            ${relatedEntries.map((entry) => `
+              <li>
+                <a href="#/library/${encodeURIComponent(entry.id)}" class="related-code-link">
+                  <span class="related-code-title">${escapeHtml(entry.title)}</span>
+                  <span class="related-code-sub">${escapeHtml(entry.subtitle)}</span>
+                </a>
+              </li>
+            `).join('')}
+          </ul>
+        </section>
+      `
+      : '';
 
     appEl.innerHTML = `
       <div class="lab-header">
@@ -345,6 +385,7 @@ export function boot() {
           </section>
 
           <div data-knowledge></div>
+          ${relatedCodeHtml}
         </div>
       </div>
     `;
@@ -476,33 +517,67 @@ export function boot() {
     };
   }
 
-  function navigate() {
-    const route = parseRoute(window.location.hash);
-    syncPrimaryNav(route.view);
-    if (route.view === 'library') {
-      cleanupView();
-      activeTeardown = mountLibraryCatalog(appEl, appState, (handler) => {
-        activeDepthHandler = handler;
-      });
-      return;
-    }
-    if (route.view === 'library-detail') {
-      cleanupView();
-      activeTeardown = mountLibraryDetail(appEl, route.entryId, appState, (handler) => {
-        activeDepthHandler = handler;
-      });
-      return;
-    }
-    if (route.view === 'lab') {
-      const lab = getLabById(route.labId);
-      if (lab) {
-        renderLab(lab);
+  function navigate(isInitial = false) {
+    let pageTitle = 'SciEng Lab — ห้องทดลองวิศวกรรมและวิทยาศาสตร์';
+    try {
+      const route = parseRoute(window.location.hash);
+      syncPrimaryNav(route.view);
+      if (route.view === 'library') {
+        cleanupView();
+        activeTeardown = mountLibraryCatalog(appEl, appState, (handler) => {
+          activeDepthHandler = handler;
+        });
+        pageTitle = 'คลังโค้ด & สูตร — SciEng Lab';
+      } else if (route.view === 'library-detail') {
+        cleanupView();
+        activeTeardown = mountLibraryDetail(appEl, route.entryId, appState, (handler) => {
+          activeDepthHandler = handler;
+        });
+        const entry = getLibraryEntryById(route.entryId);
+        pageTitle = entry ? `${entry.title} — คลังโค้ด — SciEng Lab` : 'คลังโค้ด & สูตร — SciEng Lab';
+      } else if (route.view === 'lab') {
+        const lab = getLabById(route.labId);
+        if (lab) {
+          renderLab(lab);
+          pageTitle = `${lab.title} — SciEng Lab`;
+        } else {
+          renderUnknownLab(route.labId);
+          pageTitle = 'ไม่พบห้องทดลอง — SciEng Lab';
+        }
+      } else if (route.view === 'not-found') {
+        renderNotFound(route.path);
+        pageTitle = 'ไม่พบหน้า — SciEng Lab';
       } else {
-        renderUnknownLab(route.labId);
+        renderHub();
       }
-      return;
+    } catch (err) {
+      console.error(err);
+      cleanupView();
+      syncPrimaryNav('not-found');
+      appEl.innerHTML = `
+        <section class="empty-state">
+          <h1 class="lab-title">เกิดข้อผิดพลาดในการแสดงผล</h1>
+          <p>ไม่สามารถโหลดหน้านี้ได้ในขณะนี้ — กรุณากลับไปยังหน้าหลักหรือคลังโค้ด</p>
+          <div class="library-detail-actions" style="justify-content: center;">
+            <a href="#/" class="btn-primary">← กลับหน้าหลัก (Back to Hub)</a>
+            <a href="#/library" class="btn-secondary">คลังโค้ด &amp; สูตร (Library) →</a>
+          </div>
+        </section>
+      `;
+      pageTitle = 'เกิดข้อผิดพลาด — SciEng Lab';
     }
-    renderHub();
+
+    document.title = pageTitle;
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+    }
+    if (!isInitial) {
+      const h1 = appEl.querySelector('h1');
+      if (h1 && typeof h1.focus === 'function') {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      }
+    }
   }
 
   for (const btn of depthButtons) {
@@ -517,14 +592,15 @@ export function boot() {
     });
   }
 
-  window.addEventListener('hashchange', navigate);
+  const onHashChange = () => navigate(false);
+  window.addEventListener('hashchange', onHashChange);
   syncDepthSwitcher();
-  navigate();
+  navigate(true);
 
   return {
     destroy() {
       cleanupView();
-      window.removeEventListener('hashchange', navigate);
+      window.removeEventListener('hashchange', onHashChange);
     },
   };
 }

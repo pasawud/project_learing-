@@ -1230,3 +1230,44 @@ input {
   padding: 5px 10px;
   font-size: 0.82rem;
 }
+
+.related-code-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.related-code-link {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.related-code-link:hover {
+  border-color: var(--input);
+  background: var(--surface-alt);
+}
+
+.related-code-title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.related-code-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.lab-title:focus,
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
