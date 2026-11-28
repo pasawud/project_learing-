@@ -10,8 +10,10 @@ import './vex-iq-specs.test.js';
 import './vex-iq-drivetrain.test.js';
 import './vex-iq-arm.test.js';
 import './vex-iq-pid.test.js';
+import './code-library.test.js';
 
 import { runSuite, assertEqual, assertTrue } from './assert.js';
+import { parseRoute } from '../src/main.js';
 import { DEPTH_TIERS } from '../src/core/depth.js';
 import {
   LAB_CATEGORIES,
@@ -99,5 +101,14 @@ runSuite('Lab Registry Invariants', [
         assertTrue(Array.isArray(telemetry) && telemetry.length > 0, `${lab.id} missing telemetry for ${tier}`);
       }
     }
+  }],
+  ['parseRoute resolves Hub, Lab, Library catalog, and Library detail routes safely', () => {
+    assertEqual(parseRoute('#/').view, 'hub');
+    assertEqual(parseRoute('#/lab/gears').view, 'lab');
+    assertEqual(parseRoute('#/lab/gears').labId, 'gears');
+    assertEqual(parseRoute('#/library').view, 'library');
+    const detail = parseRoute('#/library/ctrl-pid-antiwindup');
+    assertEqual(detail.view, 'library-detail');
+    assertEqual(detail.entryId, 'ctrl-pid-antiwindup');
   }],
 ]);

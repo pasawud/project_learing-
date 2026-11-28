@@ -21,6 +21,7 @@ import {
   filterLabsByCategory,
   getLabById,
 } from './labs/registry.js';
+import { mountLibraryCatalog, mountLibraryDetail } from './library/view.js';
 
 const CATEGORY_LABELS = Object.freeze({
   engineering: 'วิศวกรรม (Engineering)',
@@ -112,6 +113,19 @@ export function parseRoute(hash) {
   if (!raw || raw === '/') {
     return { view: 'hub' };
   }
+  if (raw === '/library') {
+    return { view: 'library' };
+  }
+  const libMatch = raw.match(/^\/library\/([^/?#]+)$/);
+  if (libMatch) {
+    let entryId = libMatch[1];
+    try {
+      entryId = decodeURIComponent(entryId);
+    } catch {
+      // Keep raw segment if URI decoding fails.
+    }
+    return { view: 'library-detail', entryId };
+  }
   const labMatch = raw.match(/^\/lab\/([^/?#]+)$/);
   if (labMatch) {
     let labId = labMatch[1];
@@ -130,14 +144,26 @@ export function boot() {
   if (!appEl) return null;
 
   const depthButtons = Array.from(document.querySelectorAll('[data-depth-switcher] .depth-btn'));
+  const navLinks = Array.from(document.querySelectorAll('[data-primary-nav] .primary-nav-link'));
 
   const appState = {
     depth: readDepthPreference(),
     hubCategory: 'all',
+    libraryFilter: { query: '', category: 'all', level: 'all' },
   };
 
   let activeTeardown = null;
   let activeDepthHandler = null;
+
+  function syncPrimaryNav(routeView) {
+    const isLibrary = routeView === 'library' || routeView === 'library-detail';
+    for (const link of navLinks) {
+      const targetIsLib = link.dataset.nav === 'library';
+      const active = isLibrary ? targetIsLib : !targetIsLib;
+      link.classList.toggle('is-active', active);
+      link.setAttribute('aria-current', active ? 'page' : 'false');
+    }
+  }
 
   function syncDepthSwitcher() {
     for (const btn of depthButtons) {
@@ -452,6 +478,21 @@ export function boot() {
 
   function navigate() {
     const route = parseRoute(window.location.hash);
+    syncPrimaryNav(route.view);
+    if (route.view === 'library') {
+      cleanupView();
+      activeTeardown = mountLibraryCatalog(appEl, appState, (handler) => {
+        activeDepthHandler = handler;
+      });
+      return;
+    }
+    if (route.view === 'library-detail') {
+      cleanupView();
+      activeTeardown = mountLibraryDetail(appEl, route.entryId, appState, (handler) => {
+        activeDepthHandler = handler;
+      });
+      return;
+    }
     if (route.view === 'lab') {
       const lab = getLabById(route.labId);
       if (lab) {

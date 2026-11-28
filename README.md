@@ -15,6 +15,10 @@ Interactive, zero-build engineering and science learning hub built with native E
 - **VEX IQ Arm & Rubber Bands (`vex-iq-arm`)** — แขนกลและยางรัดช่วยยก VEX IQ (`12.7 mm` pitch arms, torque & rubber-band counterbalance)
 - **VEX IQ Autonomous PID (`vex-iq-pid`)** — ระบบควบคุมอัตโนมัติ VEX IQ (Time-based vs P vs discrete `20 ms` PID under low/normal/high friction)
 
+### Code & Formula Reference Library (`#/library`)
+- **Control & PID Patterns** — Open-Loop vs Bang-Bang, P & PD Control, Discrete PID + Anti-Windup & Deadband, Slew Rate Limiting & Gyro Heading Hold (`Pseudocode` & `C++17`)
+- **Engineering & Robotics Calculations** — Encoder Ticks/Degrees ↔ Distance, Compound Gear Ratio & Safe Stall Margin, Arm Gravity Torque & Rubber Band Assist, Arcade Drive Mixing & Desaturation (`Pseudocode` & `C++17`)
+
 ## Running Locally
 
 Serve the repository over HTTP (required for ES modules):

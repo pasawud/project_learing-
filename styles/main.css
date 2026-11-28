@@ -114,6 +114,38 @@ input {
   color: var(--muted);
 }
 
+/* Primary top navigation */
+.primary-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.primary-nav-link {
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.primary-nav-link:hover {
+  color: var(--ink);
+}
+
+.primary-nav-link.is-active {
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
 /* Global 3-tier depth switcher */
 .depth-switcher {
   display: inline-flex;
@@ -165,6 +197,20 @@ input {
   .header-inner {
     padding: 10px 14px;
     gap: 10px;
+  }
+
+  .primary-nav {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 12px;
+  }
+
+  .primary-nav-link {
+    text-align: center;
+    font-size: 0.78rem;
+    padding: 6px 8px;
+    white-space: normal;
   }
 
   .depth-switcher {
@@ -969,4 +1015,200 @@ input {
   padding: 32px;
   text-align: center;
   color: var(--muted);
+}
+
+/* Code & Formula Reference Library */
+.library-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.library-search-input {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.library-search-input:focus {
+  outline: 2px solid var(--input);
+  outline-offset: 1px;
+  background: var(--surface);
+}
+
+.library-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.library-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.library-filters .hub-filters {
+  margin-bottom: 0;
+}
+
+.level-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.level-badge--fundamental {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.level-badge--intermediate {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.level-badge--advanced {
+  background: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.lab-category-tag--control {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.lab-category-tag--math {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.lab-topbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.library-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.library-code-col,
+.library-sim-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.code-viewer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.code-viewer-head .segmented-control {
+  flex: 1 1 auto;
+}
+
+.code-copy-btn {
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+.code-panes--split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.code-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.code-pane-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.code-block {
+  margin: 0;
+  padding: 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-width: 100%;
+  tab-size: 2;
+}
+
+.tok-comment {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.tok-string {
+  color: #86efac;
+}
+
+.tok-kw {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.tok-num {
+  color: #fdba74;
+}
+
+@media (max-width: 959px) {
+  .library-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .code-panes--split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .code-split-btn {
+    display: none;
+  }
+
+  .code-block {
+    font-size: 0.74rem;
+    padding: 11px;
+  }
 }
