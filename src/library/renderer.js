@@ -230,10 +230,15 @@ function renderEncoderCanvas(ctx, width, height, _params, result) {
   ctx.fill();
   ctx.stroke();
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, 10);
+  ctx.clip();
+
   const rows = [
-    ['รอบล้อ (Wheel Revs)', `${formatNumber(result.wheelRevs, 2)}`],
-    ['รอบมอเตอร์ (Motor Revs)', `${formatNumber(result.motorRevs, 2)}`],
-    ['องศามอเตอร์ (Degrees)', `${formatNumber(result.motorDegrees, 0)}°`],
+    [isNarrow ? 'รอบล้อ' : 'รอบล้อ (Wheel Revs)', `${formatNumber(result.wheelRevs, 2)}`],
+    [isNarrow ? 'รอบมอเตอร์' : 'รอบมอเตอร์ (Motor Revs)', `${formatNumber(result.motorRevs, 2)}`],
+    [isNarrow ? 'องศามอเตอร์' : 'องศามอเตอร์ (Degrees)', `${formatNumber(result.motorDegrees, 0)}°`],
     ['Ticks รวม', `${formatNumber(result.totalTicks, 0)}`],
   ];
   const rowGap = cardH / (rows.length + 0.5);
@@ -248,6 +253,7 @@ function renderEncoderCanvas(ctx, width, height, _params, result) {
     ctx.fillStyle = COLORS.input;
     ctx.fillText(val, cardX + 12, ry + 8);
   });
+  ctx.restore();
   ctx.restore();
 
   drawBanner(
@@ -383,9 +389,22 @@ function renderArcadeCanvas(ctx, width, height, _params, result) {
   ctx.fill();
   ctx.stroke();
 
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(panelX, panelY, panelW, panelH, 10);
+  ctx.clip();
+
   const bars = [
-    { label: `ล้อซ้าย (Left): ${formatNumber(result.leftPct, 1)}%`, val: result.leftPct, color: COLORS.input },
-    { label: `ล้อขวา (Right): ${formatNumber(result.rightPct, 1)}%`, val: result.rightPct, color: COLORS.output },
+    {
+      label: isNarrow ? `ซ้าย (L): ${formatNumber(result.leftPct, 0)}%` : `ล้อซ้าย (Left): ${formatNumber(result.leftPct, 1)}%`,
+      val: result.leftPct,
+      color: COLORS.input,
+    },
+    {
+      label: isNarrow ? `ขวา (R): ${formatNumber(result.rightPct, 0)}%` : `ล้อขวา (Right): ${formatNumber(result.rightPct, 1)}%`,
+      val: result.rightPct,
+      color: COLORS.output,
+    },
   ];
   const barW = panelW - 24;
   bars.forEach((b, idx) => {
@@ -417,6 +436,7 @@ function renderArcadeCanvas(ctx, width, height, _params, result) {
     ctx.lineTo(midX, trackY + 12);
     ctx.stroke();
   });
+  ctx.restore();
   ctx.restore();
 
   drawBanner(

@@ -1212,3 +1212,21 @@ input {
     padding: 11px;
   }
 }
+
+.library-detail-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.library-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.library-toolbar-btn {
+  padding: 5px 10px;
+  font-size: 0.82rem;
+}

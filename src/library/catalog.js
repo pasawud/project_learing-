@@ -313,10 +313,19 @@ struct PDController {
   ELSE
     SET state.integral = state.integral * 0.9
   ENDIF
-  SET deriv = (error - state.prevError) / dt
+  IF state.initialized THEN
+    SET deriv = (error - state.prevError) / dt
+  ELSE
+    SET deriv = 0
+  ENDIF
   SET state.prevError = error
+  SET state.initialized = TRUE
   SET raw = gains.kp * error + gains.ki * state.integral + gains.kd * deriv
   RETURN CLAMP(raw, -100, 100)
+ENDFUNCTION
+
+FUNCTION shouldExitPID(error, velocityCmPerSec, gains)
+  RETURN ABS(error) <= gains.deadbandCm AND ABS(velocityCmPerSec) < 2.0
 ENDFUNCTION`,
     cpp: `#include <algorithm>
 #include <cmath>
@@ -327,6 +336,7 @@ struct PIDConfig {
   double kd = 0.3;
   double antiWindupZoneCm = 15.0;
   double maxIntegral = 30.0;
+  double deadbandCm = 1.5;
 };
 
 struct PIDState {
@@ -346,6 +356,10 @@ double stepPID(double targetCm, double currentCm, PIDState& s, const PIDConfig& 
   s.prevError = error;
   s.initialized = true;
   return std::clamp(c.kp * error + c.ki * s.integral + c.kd * deriv, -100.0, 100.0);
+}
+
+bool shouldExitPID(double errorCm, double velocityCmPerSec, const PIDConfig& c) {
+  return std::fabs(errorCm) <= c.deadbandCm && std::fabs(velocityCmPerSec) < 2.0;
 }`,
   },
 
@@ -580,15 +594,19 @@ double ticksToCm(double ticks, const DriveGeometry& g) {
         label: 'มอเตอร์ (Free RPM)',
         options: [
           { value: 120, label: '120 RPM (IQ)' },
+          { value: 100, label: '100 RPM (V5 Red)' },
           { value: 200, label: '200 RPM (V5 Green)' },
           { value: 600, label: '600 RPM (V5 Blue)' },
         ],
       },
     ],
-    compute: (params) => computeCompoundGearMath({
-      ...params,
-      motorStallNm: params.motorFreeRpm === 120 ? 0.41 : params.motorFreeRpm === 600 ? 0.7 : 2.1,
-    }),
+    compute: (params) => {
+      const stallByRpm = { 120: 0.41, 100: 2.1, 200: 1.05, 600: 0.35 };
+      return computeCompoundGearMath({
+        ...params,
+        motorStallNm: stallByRpm[params.motorFreeRpm] ?? 0.41,
+      });
+    },
     getTelemetry(_params, res) {
       return [
         { label: 'อัตราทดรวม (Total Ratio)', value: `${formatNumber(res.totalRatio, 2)} : 1`, tone: 'input' },
@@ -685,7 +703,7 @@ GearOutput computeCompoundGear(
           : tier === 'highschool'
             ? 'เขียนฟังก์ชัน cos(θ) คำนวณทอร์กแขน'
             : 'Gravity Feedforward (k_g cos θ) สำหรับแขนกล',
-        summary: `ทอร์กโน้มถ่วงสูงสุดที่ 0° และลดลงตาม cos θ; ตอนนี้ภาระมอเตอร์หลังหักยางรัดอยู่ที่ ${formatNumber(res.motorLoadFraction * 100, 1)}%`,
+        summary: `ทอร์กโน้มถ่วงสูงสุดที่ 0° และลดลงตาม cos θ; ตอนนี้ภาระมอเตอร์หลังหักยางรัดอยู่ที่ ${formatNumber(res.motorLoadFraction * 100, 1)}% (อ้างอิง 1 มอเตอร์ IQ, 12T→36T, i = 3)`,
         bullets: [
           'จุดที่มักพลาด: ฟังก์ชัน std::cos() ใน C++ รับค่ามุมเป็น Radians (ต้องคูณ π / 180 ก่อนเสมอ)',
           'สำหรับแขนกลที่มี PID Position Hold สามารถบวกค่า k_g · cos(θ) เพื่อชดเชยแรงโน้มถ่วงให้แขนไม่ตกเมื่อค้างกลางอากาศ',
@@ -729,6 +747,14 @@ double computeNetArmTorqueNm(
   const double band = rubberBands * 0.22
     * std::max(0.25, std::cos((angleDeg - 10.0) * kPi / 180.0));
   return grav - band;
+}
+
+double computeArmLoadPct(
+    int armPitch, double payloadKg, double angleDeg,
+    double ratio, int rubberBands, double motorStallNm = 0.41) {
+  const double netTorque = computeNetArmTorqueNm(armPitch, payloadKg, angleDeg, rubberBands);
+  const double motorTorque = std::fabs(netTorque) / std::max(0.1, ratio);
+  return (motorTorque / motorStallNm) * 100.0;
 }`,
   },
 

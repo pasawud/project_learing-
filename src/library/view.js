@@ -232,16 +232,14 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
     : '';
 
   appEl.innerHTML = `
-    <div class="lab-topbar">
-      <div class="lab-topbar-row">
-        <a href="#/library" class="back-link">← กลับคลังโค้ด &amp; สูตร (Library)</a>
-        ${relatedLabLink}
+    <div class="lab-header">
+      <div class="lab-title-block">
+        <a href="#/library" class="lab-back-link">← กลับคลังโค้ด &amp; สูตร (Library)</a>
+        <h1 class="lab-title">${escapeHtml(entry.title)}</h1>
+        <p class="library-detail-subtitle">${escapeHtml(entry.subtitle)}</p>
       </div>
-      <div class="lab-title-row">
-        <div>
-          <h1 class="lab-title">${escapeHtml(entry.title)}</h1>
-          <p class="lab-subtitle">${escapeHtml(entry.subtitle)}</p>
-        </div>
+      <div class="library-detail-actions">
+        ${relatedLabLink}
         <span class="depth-badge" data-lib-detail-depth></span>
       </div>
     </div>
@@ -264,14 +262,12 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
       </div>
 
       <div class="library-sim-col">
-        <section class="canvas-card">
-          <div class="canvas-toolbar">
-            <div class="canvas-toolbar-left">
-              <strong>จำลองการทำงานจริง (Live Dry-Run)</strong>
-            </div>
-            <button type="button" class="btn-secondary" data-lib-reset>↺ รีเซ็ตค่า</button>
+        <section class="panel-card canvas-card">
+          <div class="panel-title">
+            <span>จำลองการทำงานจริง (Live Dry-Run)</span>
+            <button type="button" class="btn-secondary library-toolbar-btn" data-lib-reset>↺ รีเซ็ตค่า</button>
           </div>
-          <div class="canvas-stage">
+          <div class="canvas-frame">
             <canvas class="lab-canvas" aria-label="กราฟจำลองการทำงานของแพตเทิร์น"></canvas>
           </div>
         </section>

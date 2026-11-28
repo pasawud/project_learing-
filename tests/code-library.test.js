@@ -242,4 +242,40 @@ runSuite('Library Catalog Invariants', [
     const emptyMatches = filterLibraryEntries({ query: '(((' });
     assertEqual(emptyMatches.length, 0);
   }],
+  ['enforces VEX V5/IQ motor stall torque values, PID guard/deadband parity, Arm C++ parity, and narrow card bounds', () => {
+    const gearEntry = getLibraryEntryById('math-gear-ratio-torque');
+    assertNear(gearEntry.compute({ ...gearEntry.defaultSimParams, motorFreeRpm: 120 }).motorStallNm, 0.41, 1e-6);
+    assertNear(gearEntry.compute({ ...gearEntry.defaultSimParams, motorFreeRpm: 100 }).motorStallNm, 2.1, 1e-6);
+    assertNear(gearEntry.compute({ ...gearEntry.defaultSimParams, motorFreeRpm: 200 }).motorStallNm, 1.05, 1e-6);
+    assertNear(gearEntry.compute({ ...gearEntry.defaultSimParams, motorFreeRpm: 600 }).motorStallNm, 0.35, 1e-6);
+
+    const pidEntry = getLibraryEntryById('ctrl-pid-antiwindup');
+    assertTrue(pidEntry.pseudocode.includes('state.initialized'), 'PID pseudocode must include first-step initialized guard');
+    assertTrue(/deadband/i.test(pidEntry.pseudocode), 'PID pseudocode must include exit deadband logic');
+    assertTrue(/deadband/i.test(pidEntry.cpp), 'PID C++ must include exit deadband logic');
+
+    const armEntry = getLibraryEntryById('math-arm-gravity-band');
+    assertTrue(armEntry.cpp.includes('computeArmLoadPct'), 'Arm C++ must include computeArmLoadPct helper matching pseudocode');
+    const armK = armEntry.getKnowledge(armEntry.defaultSimParams, armEntry.compute(armEntry.defaultSimParams), 'highschool');
+    assertTrue(
+      `${armK.summary} ${armK.bullets.join(' ')}`.includes('12T→36T'),
+      'Arm knowledge must state the assumed 12T→36T (i = 3) reduction',
+    );
+
+    const encMock = createMockCanvas(300, 225);
+    const encEntry = getLibraryEntryById('math-encoder-distance');
+    encEntry.render(encMock.canvas, encEntry.defaultSimParams, encEntry.compute(encEntry.defaultSimParams));
+    const encCardRight = Math.round(300 * 0.5) + Math.max(120, 300 - Math.round(300 * 0.5) - 18);
+    for (const t of encMock.texts.filter((x) => x.left >= 150 && x.y >= 54)) {
+      assertTrue(t.right <= encCardRight - 4, `encoder narrow card text overflow: "${t.text}" right=${t.right} > ${encCardRight - 4}`);
+    }
+
+    const arcMock = createMockCanvas(300, 225);
+    const arcEntry = getLibraryEntryById('math-arcade-drive-mixing');
+    arcEntry.render(arcMock.canvas, { throttle: 100, turn: 0, deadband: 5, curveMode: 'linear' }, arcEntry.compute({ throttle: 100, turn: 0, deadband: 5, curveMode: 'linear' }));
+    const arcCardRight = Math.round(300 * 0.5) + Math.max(120, 300 - Math.round(300 * 0.5) - 20);
+    for (const t of arcMock.texts.filter((x) => x.left >= 150 && x.y >= 56)) {
+      assertTrue(t.right <= arcCardRight - 4, `arcade narrow card text overflow: "${t.text}" right=${t.right} > ${arcCardRight - 4}`);
+    }
+  }],
 ]);
