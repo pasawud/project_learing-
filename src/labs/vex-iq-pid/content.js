@@ -2,7 +2,7 @@
 // 3-tier Fundamental -> Intermediate -> Advanced knowledge, telemetry, and presets for VEX IQ PID.
 
 import { normalizeDepth } from '../../core/depth.js';
-import { formatNumber, renderMath } from '../../core/mathRender.js';
+import { formatNumber } from '../../core/mathRender.js';
 import { VEX_IQ_LOOP_DT } from '../vex-iq-specs.js';
 
 export const VEX_PID_PRESETS = [
@@ -85,11 +85,12 @@ export function getVexPidKnowledge(state, result, depth) {
         'โหมด PID: เพิ่มเบรกอัตโนมัติ (D) และตัวช่วยดันช่วงท้าย (I) เพื่อให้เข้าเป้าเป๊ะทั้งบนพื้นลื่นและพรมหนืด',
       ],
       formulas: [
-        renderMath(
-          `\\text{Error} = \\text{Target} - x = ${result.targetCm} - ${formatNumber(result.finalXCm, 1)} = ${errStr}\\text{ cm}`,
-          `ความคลาดเคลื่อน = ${result.targetCm} − ${formatNumber(result.finalXCm, 1)} = ${errStr} cm`,
-          true,
-        ),
+        {
+          label: 'ความคลาดเคลื่อนจากเป้าหมาย (Error)',
+          tex: `\\text{Error} = \\text{Target} - x = ${result.targetCm} - ${formatNumber(result.finalXCm, 1)} = ${errStr}\\text{ cm}`,
+          fallback: `Error = ${result.targetCm} − ${formatNumber(result.finalXCm, 1)} = ${errStr} cm`,
+          displayMode: true,
+        },
       ],
       note: result.settled
         ? `หุ่นหยุดนิ่งในกรอบ ±2 cm ที่เวลา ${formatNumber(result.settlingTimeS, 2)} วินาที (Overshoot ${osStr}%)`
@@ -107,11 +108,12 @@ export function getVexPidKnowledge(state, result, depth) {
         `I (Integral): u_I = K_i · ∫e dt (K_i = ${formatNumber(result.ki, 2)}) — ช่วยดันแรงเพิ่มเมื่อแรงเสียดทานหยุดหุ่นก่อนถึงเป้า`,
       ],
       formulas: [
-        renderMath(
-          `u(t) = ${formatNumber(result.kp, 1)}\\,e + ${formatNumber(result.ki, 2)}\\int e\\,dt + ${formatNumber(result.kd, 2)}\\frac{de}{dt}`,
-          `u(t) = ${formatNumber(result.kp, 1)}·e + ${formatNumber(result.ki, 2)}·∫e dt + ${formatNumber(result.kd, 2)}·(de/dt)`,
-          true,
-        ),
+        {
+          label: 'สมการตัวควบคุม PID (PID Output)',
+          tex: `u(t) = ${formatNumber(result.kp, 1)}\\,e + ${formatNumber(result.ki, 2)}\\int e\\,dt + ${formatNumber(result.kd, 2)}\\frac{de}{dt}`,
+          fallback: `u(t) = ${formatNumber(result.kp, 1)}·e + ${formatNumber(result.ki, 2)}·∫e dt + ${formatNumber(result.kd, 2)}·(de/dt)`,
+          displayMode: true,
+        },
       ],
       note: `สภาพพื้น "${result.frictionLabel}" ให้ Final Error = ${errStr} cm และ Overshoot = ${osStr}%`,
     };
@@ -126,16 +128,18 @@ export function getVexPidKnowledge(state, result, depth) {
       'ในทางปฏิบัติของ VEX IQ มักจับคู่ Distance PID กับ Gyro Heading P/PD เพื่อคุมให้หุ่นวิ่งตรงขนานเส้นสนามพร้อมกัน',
     ],
     formulas: [
-      renderMath(
-        `u[k] = \\text{clamp}\\!\\left(K_p e[k] + K_i\\sum e[j]\\Delta t + K_d\\frac{e[k]-e[k-1]}{\\Delta t},\\,-100,\\,100\\right)`,
-        `u[k] = clamp(Kp·e[k] + Ki·Σe·Δt + Kd·(e[k]−e[k−1])/Δt, -100, 100)`,
-        true,
-      ),
-      renderMath(
-        `\\text{Settling Time } (\\pm 2\\text{ cm}) = ${result.settlingTimeS !== null ? `${formatNumber(result.settlingTimeS, 2)}\\text{ s}` : '\\text{unsettled}'},\\quad \\text{OS} = ${osStr}\\%`,
-        `Settling Time (±2 cm) = ${result.settlingTimeS !== null ? `${formatNumber(result.settlingTimeS, 2)} s` : 'unsettled'}, OS = ${osStr}%`,
-        true,
-      ),
+      {
+        label: 'ตัวควบคุมดิจิทัล 20 ms (Discrete PID)',
+        tex: `u[k] = \\text{clamp}\\!\\left(K_p e[k] + K_i\\sum e[j]\\Delta t + K_d\\frac{e[k]-e[k-1]}{\\Delta t},\\,-100,\\,100\\right)`,
+        fallback: `u[k] = clamp(Kp·e[k] + Ki·Σe·Δt + Kd·(e[k]−e[k−1])/Δt, -100, 100)`,
+        displayMode: true,
+      },
+      {
+        label: 'สมรรถนะการเข้าเป้า (Settling & Overshoot)',
+        tex: `\\text{Settling Time } (\\pm 2\\text{ cm}) = ${result.settlingTimeS !== null ? `${formatNumber(result.settlingTimeS, 2)}\\text{ s}` : '\\text{unsettled}'},\\quad \\text{OS} = ${osStr}\\%`,
+        fallback: `Settling Time (±2 cm) = ${result.settlingTimeS !== null ? `${formatNumber(result.settlingTimeS, 2)} s` : 'unsettled'}, OS = ${osStr}%`,
+        displayMode: true,
+      },
     ],
     note: 'เคล็ดลับจูน PID: เริ่มจาก Ki=0, Kd=0 แล้วเพิ่ม Kp จนเริ่มแกว่ง จากนั้นเพิ่ม Kd เพื่อลด Overshoot และเติม Ki เล็กน้อยเพื่อลบ Error ช่วงท้าย',
   };

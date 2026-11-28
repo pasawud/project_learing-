@@ -8,13 +8,15 @@ function drawBanner(ctx, width, result) {
   ctx.save();
   const isNarrow = width < 440;
   const statusLabel = result.loadZone === 'overload'
-    ? 'เสี่ยงมอเตอร์ค้าง!'
+    ? (isNarrow ? 'ค้าง!' : 'เสี่ยงมอเตอร์ค้าง!')
     : result.loadZone === 'heavy'
-      ? 'โหลดหนัก (ลดเกียร์ได้)'
-      : 'ภาระมอเตอร์ปลอดภัย';
-  const text = `อัตราทด ${formatNumber(result.ratio, 2)} : 1  •  v = ${formatNumber(result.linearSpeedMs, 2)} m/s  •  ${statusLabel}`;
-  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
-  const boxW = Math.min(width - 24, ctx.measureText(text).width + 24);
+      ? (isNarrow ? 'โหลดหนัก' : 'โหลดหนัก (ลดเกียร์ได้)')
+      : (isNarrow ? 'ปลอดภัย' : 'ภาระมอเตอร์ปลอดภัย');
+  const text = isNarrow
+    ? `i=${formatNumber(result.ratio, 2)}:1 • ${formatNumber(result.linearSpeedMs, 2)} m/s • ${statusLabel}`
+    : `อัตราทด ${formatNumber(result.ratio, 2)} : 1  •  v = ${formatNumber(result.linearSpeedMs, 2)} m/s  •  ${statusLabel}`;
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -33,7 +35,7 @@ function drawBanner(ctx, width, result) {
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 24, 10 + boxH / 2);
+  ctx.fillText(text, 22, 10 + boxH / 2);
   ctx.restore();
 }
 
@@ -157,20 +159,27 @@ function drawLoadGauge(ctx, x, y, w, h, result) {
   ctx.lineTo(safeMarkX, barY + barH + 2);
   ctx.stroke();
 
-  ctx.font = '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  const isNarrow = w < 360;
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(
-    `ภาระต่อมอเตอร์: ${formatNumber(result.loadFraction * 100, 1)}% ของ Stall (แนะนำ ≤ 50%)`,
-    barX,
-    y + 7,
-  );
+  const gaugeText = isNarrow
+    ? `ภาระ: ${formatNumber(result.loadFraction * 100, 1)}% (แนะนำ ≤ 50%)`
+    : `ภาระต่อมอเตอร์: ${formatNumber(result.loadFraction * 100, 1)}% ของ Stall (แนะนำ ≤ 50%)`;
+  ctx.fillText(gaugeText, barX, y + 7);
   ctx.restore();
 }
 
 export function renderVexDrivetrain(canvas, state, result, animState) {
+  if (!canvas) return;
   const { ctx, width, height } = setupHiDPICanvas(canvas);
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, width, height);
+
   const isNarrow = width < 440;
   drawGrid(ctx, width, height, isNarrow ? 24 : 32);
 
@@ -259,16 +268,16 @@ export function renderVexDrivetrain(canvas, state, result, animState) {
   drawSpokedWheel(ctx, rearWheelX, wheelY, wheelRadius, animState?.wheelAngle || 0, COLORS.input, '');
   drawSpokedWheel(ctx, frontWheelX, wheelY, wheelRadius, animState?.wheelAngle || 0, COLORS.output, '');
 
-  // Force vectors: Drive push (forward) vs Required resistance (backward)
-  const driveArrowLen = Math.min(isNarrow ? 54 : 84, 24 + result.maxPushForceN * 0.7);
-  const reqArrowLen = Math.min(isNarrow ? 54 : 84, 16 + result.requiredForceN * 2.2);
-  const forceY = beamY - 12;
+  // Force vectors: Drive push (forward, upper row) vs Required resistance (backward, lower row)
+  const driveArrowLen = Math.min(isNarrow ? 50 : 84, 24 + result.maxPushForceN * 0.7);
+  const reqArrowLen = Math.min(isNarrow ? 50 : 84, 16 + result.requiredForceN * 2.2);
+  const forceY = beamY - 10;
 
   drawArrow(ctx, robotCenterX + 8, forceY, robotCenterX + 8 + driveArrowLen, forceY, {
     color: COLORS.input,
     lineWidth: 2.6,
     label: `F_push ${formatNumber(result.maxPushForceN, 1)} N`,
-    labelOffset: { x: 0, y: -12 },
+    labelOffset: { x: isNarrow ? 12 : 16, y: -24 },
   });
 
   if (result.requiredForceN > 0.2) {
@@ -276,7 +285,7 @@ export function renderVexDrivetrain(canvas, state, result, animState) {
       color: COLORS.output,
       lineWidth: 2.2,
       label: `F_req ${formatNumber(result.requiredForceN, 1)} N`,
-      labelOffset: { x: 0, y: -12 },
+      labelOffset: { x: isNarrow ? -12 : -16, y: -10 },
     });
   }
 

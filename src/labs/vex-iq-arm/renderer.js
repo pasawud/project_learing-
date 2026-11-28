@@ -7,22 +7,24 @@ import { formatNumber } from '../../core/mathRender.js';
 function drawBanner(ctx, width, result) {
   ctx.save();
   const isNarrow = width < 440;
-  let status = 'ยกค้างไหว (Safe)';
+  let status = isNarrow ? 'ยกไหว' : 'ยกค้างไหว (Safe)';
   let border = COLORS.success;
   if (!result.canHold) {
-    status = 'มอเตอร์ค้าง! (Stall)';
+    status = isNarrow ? 'ค้าง!' : 'มอเตอร์ค้าง! (Stall)';
     border = '#dc2626';
   } else if (result.isOverBanded) {
-    status = 'ยางตึงเกิน! แขนดีดขึ้นเอง';
+    status = isNarrow ? 'ตึงเกิน!' : 'ยางตึงเกิน! แขนดีดขึ้นเอง';
     border = COLORS.output;
   } else if (result.motorLoadFraction > 0.5) {
-    status = 'โหลดหนัก (>50% Stall)';
+    status = isNarrow ? 'โหลดหนัก' : 'โหลดหนัก (>50% Stall)';
     border = COLORS.output;
   }
 
-  const text = `τ_g = ${formatNumber(result.gravityTorqueNm, 2)} N·m  •  ยางช่วย ${formatNumber(result.rubberAssistNm, 2)} N·m  •  ${status}`;
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
-  const boxW = Math.min(width - 24, ctx.measureText(text).width + 22);
+  const text = isNarrow
+    ? `τg=${formatNumber(result.gravityTorqueNm, 2)} • ยาง=${formatNumber(result.rubberAssistNm, 2)} • ${status}`
+    : `τ_g = ${formatNumber(result.gravityTorqueNm, 2)} N·m  •  ยางช่วย ${formatNumber(result.rubberAssistNm, 2)} N·m  •  ${status}`;
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -118,23 +120,31 @@ function drawTorqueGauge(ctx, x, y, w, h, result) {
   ctx.lineTo(safeMarkX, barY + barH + 2);
   ctx.stroke();
 
-  ctx.font = '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  const isNarrow = w < 380;
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(
-    `ภาระมอเตอร์: ${formatNumber(result.motorLoadFraction * 100, 1)}% (${result.armMotors}M • ${result.driverTeeth}T→${result.drivenTeeth}T • ยาง ${result.rubberBands} เส้น)`,
-    barX,
-    y + 6,
-  );
+  const gaugeText = isNarrow
+    ? `ภาระ: ${formatNumber(result.motorLoadFraction * 100, 1)}% (${result.armMotors}M • ยาง ${result.rubberBands})`
+    : `ภาระมอเตอร์: ${formatNumber(result.motorLoadFraction * 100, 1)}% (${result.armMotors}M • ${result.driverTeeth}T→${result.drivenTeeth}T • ยาง ${result.rubberBands} เส้น)`;
+  ctx.fillText(gaugeText, barX, y + 6);
   ctx.restore();
 }
 
 export function renderVexArm(canvas, state, result, animState) {
+  if (!canvas) return;
   const { ctx, width, height } = setupHiDPICanvas(canvas);
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, width, height);
+
   const isNarrow = width < 440;
   drawGrid(ctx, width, height, isNarrow ? 24 : 32);
 
+  const gaugeTop = height - 48;
   const groundY = height - (isNarrow ? 58 : 70);
   const towerX = Math.round(width * (isNarrow ? 0.24 : 0.26));
   const pivotY = Math.round(height * (isNarrow ? 0.54 : 0.56));
@@ -168,9 +178,10 @@ export function renderVexArm(canvas, state, result, animState) {
   }
   ctx.restore();
 
-  // Arm length scaled cleanly to viewport
-  const maxArmPx = Math.min(width - towerX - (isNarrow ? 44 : 76), pivotY - 46);
-  const armPx = Math.max(72, maxArmPx * (0.55 + 0.45 * ((result.armPitch - 8) / 12)));
+  // Arm length scaled cleanly so 90 deg clears top banner and -20 deg stays above gauge
+  const topClearance = isNarrow ? 58 : 66;
+  const maxArmPx = Math.max(64, Math.min(width - towerX - (isNarrow ? 44 : 76), pivotY - topClearance));
+  const armPx = Math.max(58, maxArmPx * (0.55 + 0.45 * ((result.armPitch - 8) / 12)));
   const rad = (-result.armAngleDeg * Math.PI) / 180;
   const tipX = towerX + armPx * Math.cos(rad);
   const tipY = pivotY + armPx * Math.sin(rad);
@@ -298,9 +309,10 @@ export function renderVexArm(canvas, state, result, animState) {
   ctx.fillText(`${result.payloadGrams}g`, tipX, tipY);
   ctx.restore();
 
-  const maxArrowDown = Math.max(20, groundY - (tipY + boxSize / 2 + 12));
+  const arrowFloor = Math.min(groundY, gaugeTop - 4);
+  const maxArrowDown = Math.max(0, arrowFloor - (tipY + boxSize / 2 + 4));
   const gravArrowLen = Math.min(maxArrowDown, 16 + (result.payloadGrams / 500) * 32);
-  if (gravArrowLen >= 16) {
+  if (gravArrowLen >= 12) {
     drawArrow(ctx, tipX, tipY + boxSize / 2 + 4, tipX, tipY + boxSize / 2 + 4 + gravArrowLen, {
       color: COLORS.output,
       lineWidth: 2,

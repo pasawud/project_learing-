@@ -2,7 +2,7 @@
 // 3-tier Fundamental -> Intermediate -> Advanced knowledge, telemetry, and presets for VEX IQ Drivetrain.
 
 import { normalizeDepth } from '../../core/depth.js';
-import { formatNumber, renderMath } from '../../core/mathRender.js';
+import { formatNumber } from '../../core/mathRender.js';
 import { VEX_IQ_MOTOR } from '../vex-iq-specs.js';
 
 export const VEX_DRIVETRAIN_PRESETS = [
@@ -88,11 +88,12 @@ export function getVexDrivetrainKnowledge(state, result, depth) {
         'ใช้ 4 มอเตอร์ช่วยแบ่งเบาแรงต่อตัวลงครึ่งหนึ่งเมื่อเทียบกับ 2 มอเตอร์',
       ],
       formulas: [
-        renderMath(
-          `i = \\frac{${result.drivenTeeth}}{${result.driverTeeth}} = ${ratioStr}\\text{ เท่า}`,
-          `อัตราทด = ${result.drivenTeeth}/${result.driverTeeth} = ${ratioStr} เท่า`,
-          true,
-        ),
+        {
+          label: 'อัตราทดอย่างง่าย (Gear Ratio)',
+          tex: `i = \\frac{${result.drivenTeeth}}{${result.driverTeeth}} = ${ratioStr}\\text{ เท่า}`,
+          fallback: `i = ${result.drivenTeeth} / ${result.driverTeeth} = ${ratioStr} เท่า`,
+          displayMode: true,
+        },
       ],
       note: `ตอนนี้ล้อหมุน ${rpmStr} RPM ได้ความเร็ว ${speedStr} m/s (${result.canClimb ? 'มอเตอร์รับภาระไหว' : 'ภาระเกิน ควรทดเฟืองเพิ่มแรง'})`,
     };
@@ -108,16 +109,18 @@ export function getVexDrivetrainKnowledge(state, result, depth) {
         `เส้นรอบวงล้อ ${result.wheel.circumferenceMm} mm ให้ความเร็วสูงสุด v = (${rpmStr}/60) × ${formatNumber(result.wheel.circumferenceMm / 1000, 2)} = ${speedStr} m/s`,
       ],
       formulas: [
-        renderMath(
-          `v = \\frac{120 / i}{60} \\cdot C_{\\text{wheel}} = ${speedStr}\\text{ m/s}`,
-          `v = ((120 / i) / 60) · C = ${speedStr} m/s`,
-          true,
-        ),
-        renderMath(
-          `F_{\\max} = \\frac{N_m \\cdot \\tau_{\\text{stall}} \\cdot i}{r_{\\text{wheel}}} = ${pushStr}\\text{ N}`,
-          `F_max = (N_m · τ_stall · i) / r_wheel = ${pushStr} N`,
-          true,
-        ),
+        {
+          label: 'ความเร็วเชิงเส้นสูงสุด (Linear Speed)',
+          tex: `v = \\frac{120 / i}{60} \\cdot C_{\\text{wheel}} = ${speedStr}\\text{ m/s}`,
+          fallback: `v = ((120 / i) / 60) · C = ${speedStr} m/s`,
+          displayMode: true,
+        },
+        {
+          label: 'แรงผลักสูงสุดที่เพลา (Max Push Force)',
+          tex: `F_{\\max} = \\frac{N_m \\cdot \\tau_{\\text{stall}} \\cdot i}{r_{\\text{wheel}}} = ${pushStr}\\text{ N}`,
+          fallback: `F_max = (N_m · τ_stall · i) / r_wheel = ${pushStr} N`,
+          displayMode: true,
+        },
       ],
       note: `แรงต้านรวมปัจจุบัน ${formatNumber(result.requiredForceN, 2)} N คิดเป็นภาระ ${loadPctStr}% ของแรงบิดมอเตอร์สูงสุด`,
     };
@@ -132,16 +135,18 @@ export function getVexDrivetrainKnowledge(state, result, depth) {
       `สัดส่วนภาระ τ_m / τ_stall = ${loadPctStr}% (เกณฑ์แนะนำ ≤ 50%, จุดค้างเมื่อรวมแรงเสียดทานชุดเกียร์ ≥ 85%)`,
     ],
     formulas: [
-      renderMath(
-        `\\tau_m = \\frac{mg(\\sin\\theta + \\mu_r\\cos\\theta)\\,r_w}{N_m \\cdot i} = ${formatNumber(result.motorLoadTorqueNm, 3)}\\text{ N}\\cdot\\text{m}`,
-        `τ_m = mg(sinθ + μcosθ)r_w / (N_m·i) = ${formatNumber(result.motorLoadTorqueNm, 3)} N·m`,
-        true,
-      ),
-      renderMath(
-        `\\text{Load} = \\frac{\\tau_m}{0.41} = ${loadPctStr}\\%,\\quad t_{2\\text{m}} \\approx ${formatNumber(result.sprint2mTimeS, 2)}\\text{ s}`,
-        `Load = τ_m / 0.41 = ${loadPctStr}%, t_2m ≈ ${formatNumber(result.sprint2mTimeS, 2)} s`,
-        true,
-      ),
+      {
+        label: 'แรงบิดภาระต่อมอเตอร์ (Motor Load Torque)',
+        tex: `\\tau_m = \\frac{mg(\\sin\\theta + \\mu_r\\cos\\theta)\\,r_w}{N_m \\cdot i} = ${formatNumber(result.motorLoadTorqueNm, 3)}\\text{ N}\\cdot\\text{m}`,
+        fallback: `τ_m = mg(sinθ + μcosθ)r_w / (N_m·i) = ${formatNumber(result.motorLoadTorqueNm, 3)} N·m`,
+        displayMode: true,
+      },
+      {
+        label: 'สัดส่วนภาระและเวลาวิ่ง 2 m (Load & Sprint)',
+        tex: `\\text{Load} = \\frac{\\tau_m}{0.41} = ${loadPctStr}\\%,\\quad t_{2\\text{m}} \\approx ${formatNumber(result.sprint2mTimeS, 2)}\\text{ s}`,
+        fallback: `Load = τ_m / 0.41 = ${loadPctStr}%, t_2m ≈ ${formatNumber(result.sprint2mTimeS, 2)} s`,
+        displayMode: true,
+      },
     ],
     note: 'การอัปเกรดเป็น 4 มอเตอร์ หรือเปลี่ยนล้อ 250mm เป็น 200mm พร้อมทดเฟืองลดความเร็วช่วยลดกระแสและความร้อนได้ทันที',
   };

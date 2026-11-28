@@ -2,7 +2,7 @@
 // 3-tier Fundamental -> Intermediate -> Advanced knowledge, telemetry, and presets for VEX IQ Arm Lift.
 
 import { normalizeDepth } from '../../core/depth.js';
-import { formatNumber, renderMath } from '../../core/mathRender.js';
+import { formatNumber } from '../../core/mathRender.js';
 import { VEX_IQ_MOTOR } from '../vex-iq-specs.js';
 
 export const VEX_ARM_PRESETS = [
@@ -89,11 +89,12 @@ export function getVexArmKnowledge(state, result, depth) {
         'ถ้าใส่ยางรัดมากเกินไป แขนจะดีดลอยขึ้นเองและบังคับลงยาก',
       ],
       formulas: [
-        renderMath(
-          `\\tau_{\\text{net}} = ${gStr} - ${rStr} = ${netStr}\\text{ N}\\cdot\\text{m}`,
-          `แรงบิดสุทธิ = ${gStr} − ${rStr} = ${netStr} N·m`,
-          true,
-        ),
+        {
+          label: 'แรงบิดสุทธิหลังยางช่วยยก (Net Torque)',
+          tex: `\\tau_{\\text{net}} = ${gStr} - ${rStr} = ${netStr}\\text{ N}\\cdot\\text{m}`,
+          fallback: `τ_net = ${gStr} − ${rStr} = ${netStr} N·m`,
+          displayMode: true,
+        },
       ],
       note: result.isOverBanded
         ? 'ตอนนี้ยางรัดดึงแรงกว่าน้ำหนักแขน (ตึงเกิน) ลองลดจำนวนยางลง 1 เส้น'
@@ -113,16 +114,18 @@ export function getVexArmKnowledge(state, result, depth) {
         `ทอร์กที่มอเตอร์ต้องจ่ายต่อตัว: τ_m = |τ_net| / (N_m · i) = ${formatNumber(result.motorTorquePerMotorNm, 3)} N·m (เทียบ Stall ${VEX_IQ_MOTOR.stallTorqueNm} N·m)`,
       ],
       formulas: [
-        renderMath(
-          `\\tau_g = \\left(m_p L + m_a\\frac{L}{2}\\right)g\\cos\\theta = ${gStr}\\text{ N}\\cdot\\text{m}`,
-          `τ_g = (m_p·L + m_a·L/2)·g·cosθ = ${gStr} N·m`,
-          true,
-        ),
-        renderMath(
-          `\\tau_m = \\frac{|\\tau_g - \\tau_{\\text{band}}|}{N_m \\cdot i} = ${formatNumber(result.motorTorquePerMotorNm, 3)}\\text{ N}\\cdot\\text{m}`,
-          `τ_m = |τ_g − τ_band| / (N_m · i) = ${formatNumber(result.motorTorquePerMotorNm, 3)} N·m`,
-          true,
-        ),
+        {
+          label: 'ทอร์กจากแรงโน้มถ่วง (Gravity Torque)',
+          tex: `\\tau_g = \\left(m_p L + m_a\\frac{L}{2}\\right)g\\cos\\theta = ${gStr}\\text{ N}\\cdot\\text{m}`,
+          fallback: `τ_g = (m_p·L + m_a·L/2)·g·cosθ = ${gStr} N·m`,
+          displayMode: true,
+        },
+        {
+          label: 'ทอร์กภาระต่อมอเตอร์ (Motor Torque)',
+          tex: `\\tau_m = \\frac{|\\tau_g - \\tau_{\\text{band}}|}{N_m \\cdot i} = ${formatNumber(result.motorTorquePerMotorNm, 3)}\\text{ N}\\cdot\\text{m}`,
+          fallback: `τ_m = |τ_g − τ_band| / (N_m · i) = ${formatNumber(result.motorTorquePerMotorNm, 3)} N·m`,
+          displayMode: true,
+        },
       ],
       note: `อัตราทด ${formatNumber(result.ratio, 2)} : 1 ให้ความเร็วแขนสูงสุด ${formatNumber(result.maxArmSpeedDegPerSec, 0)} °/s`,
     };
@@ -137,16 +140,18 @@ export function getVexArmKnowledge(state, result, depth) {
       'เมื่อใช้ชิ้นส่วน VEX IQ ควรหลีกเลี่ยงภาระ > 50% เพื่อลดอาการเฟืองพลาสติกรูดและมอเตอร์ตัดกำลังจากความร้อน',
     ],
     formulas: [
-      renderMath(
-        `\\tau_{\\text{net}}(\\theta) = \\tau_g(\\theta) - \\tau_{\\text{band}}(\\theta) = ${netStr}\\text{ N}\\cdot\\text{m}`,
-        `τ_net(θ) = τ_g(θ) − τ_band(θ) = ${netStr} N·m`,
-        true,
-      ),
-      renderMath(
-        `\\text{Load} = \\frac{\\tau_m}{0.41} = ${loadStr}\\%`,
-        `Load = τ_m / 0.41 = ${loadStr}%`,
-        true,
-      ),
+      {
+        label: 'ทอร์กสุทธิตามมุมยก (Net Torque vs θ)',
+        tex: `\\tau_{\\text{net}}(\\theta) = \\tau_g(\\theta) - \\tau_{\\text{band}}(\\theta) = ${netStr}\\text{ N}\\cdot\\text{m}`,
+        fallback: `τ_net(θ) = τ_g(θ) − τ_band(θ) = ${netStr} N·m`,
+        displayMode: true,
+      },
+      {
+        label: 'สัดส่วนภาระมอเตอร์ (Stall Load Ratio)',
+        tex: `\\text{Load} = \\frac{\\tau_m}{0.41} = ${loadStr}\\%`,
+        fallback: `Load = τ_m / 0.41 = ${loadStr}%`,
+        displayMode: true,
+      },
     ],
     note: 'ข้อสังเกต: ถ้าออกแบบให้แขนยกเบาลงเมื่อใกล้แนวตั้ง แขนจะกางออกและยึดตำแหน่งด้วย PID Position Hold ของมอเตอร์ได้แม่นยำขึ้น',
   };

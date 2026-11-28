@@ -5,13 +5,20 @@ import { vexIqPidLab } from '../src/labs/vex-iq-pid/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const rects = [];
+  const roundRects = [];
+  let clears = 0;
   let pathsCount = 0;
   let arcsCount = 0;
   const noop = () => {};
   const ctx = {
     setTransform: noop,
-    clearRect: noop,
-    fillRect: noop,
+    clearRect: () => {
+      clears += 1;
+    },
+    fillRect: (x, y, w, h) => {
+      rects.push({ x, y, w, h });
+    },
     save: noop,
     restore: noop,
     translate: noop,
@@ -26,14 +33,19 @@ function createMockCanvas(width = 640, height = 400) {
       arcsCount += 1;
     },
     rect: noop,
-    roundRect: noop,
+    roundRect: (x, y, w, h) => {
+      roundRects.push({ x, y, w, h });
+    },
     fill: noop,
     stroke: noop,
     clip: noop,
     setLineDash: noop,
-    measureText: (str) => ({ width: String(str ?? '').length * 6.5 }),
+    measureText: (str) => ({ width: String(str ?? '').length * 6.0 }),
     fillText: (text, x, y) => {
-      texts.push({ text: String(text), x, y });
+      const textStr = String(text);
+      const w = textStr.length * 6.0;
+      const left = ctx.textAlign === 'center' ? x - w / 2 : ctx.textAlign === 'right' ? x - w : x;
+      texts.push({ text: textStr, x, y, left, right: left + w });
     },
     textAlign: 'left',
     textBaseline: 'alphabetic',
@@ -47,6 +59,9 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    rects,
+    roundRects,
+    getClears: () => clears,
     getPathsCount: () => pathsCount,
     getArcsCount: () => arcsCount,
     canvas: {
@@ -133,18 +148,24 @@ runSuite('VEX IQ PID Lab Contract', [
       assertTrue(Boolean(k.title) && Boolean(k.summary) && k.formulas.length > 0);
     }
   }],
-  ['renderVexPid stays inside bounds on desktop 640x400 and mobile 300x225 across modes', () => {
-    for (const [w, h] of [[640, 400], [300, 225]]) {
+  ['renderVexPid clears canvas, places plot title clear of curve, and fits bounds on 640x400, 360x270, 300x225', () => {
+    for (const [w, h] of [[640, 400], [360, 270], [300, 225]]) {
       for (const controlMode of ['time', 'p', 'pid']) {
         const mock = createMockCanvas(w, h);
-        const st = { ...vexIqPidLab.defaultState, controlMode };
+        const st = { ...vexIqPidLab.defaultState, controlMode, targetCm: 150, frictionLevel: 'low' };
         const res = vexIqPidLab.compute(st);
         vexIqPidLab.render(mock.canvas, st, res, { playTime: 1.5 });
+        assertTrue(mock.getClears() >= 1, 'must clearRect each render');
+        assertTrue(mock.rects.some((r) => r.x === 0 && r.y === 0 && r.w >= w && r.h >= h), 'must fill background');
         assertTrue(mock.getPathsCount() > 3);
         for (const t of mock.texts) {
-          assertTrue(t.x >= 0 && t.x <= w, `text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
-          assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+          assertTrue(t.left >= 0 && t.right <= w, `text clipped (${w}x${h}, ${controlMode}): "${t.text}" [${t.left.toFixed(1)}..${t.right.toFixed(1)}]`);
+          assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${w}x${h}, ${controlMode}): ${t.text} at ${t.y}`);
         }
+        const plotTitle = mock.texts.find((t) => t.text.includes('กราฟระยะทาง'));
+        const plotBox = mock.roundRects.find((r) => r.h >= 60 && r.y > h * 0.35);
+        assertTrue(Boolean(plotTitle && plotBox));
+        assertTrue(plotTitle.y < plotBox.y, `plot title (${plotTitle.y}) must sit above plotBox (${plotBox.y})`);
       }
     }
   }],

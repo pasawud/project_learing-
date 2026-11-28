@@ -88,6 +88,12 @@ runSuite('Lab Registry Invariants', [
         assertTrue(knowledge && typeof knowledge.title === 'string' && knowledge.title.length > 0, `${lab.id} missing knowledge title for ${tier}`);
         assertTrue(typeof knowledge.summary === 'string' && knowledge.summary.length > 0, `${lab.id} missing knowledge summary for ${tier}`);
         assertTrue(Array.isArray(knowledge.formulas) && knowledge.formulas.length > 0, `${lab.id} missing formulas for ${tier}`);
+        for (const f of knowledge.formulas) {
+          assertTrue(f && typeof f === 'object', `${lab.id} (${tier}) formula must be descriptor object`);
+          assertTrue(typeof f.label === 'string' && f.label.length > 0, `${lab.id} (${tier}) formula missing label`);
+          assertTrue(typeof f.tex === 'string' && f.tex.length > 0, `${lab.id} (${tier}) formula missing tex`);
+          assertTrue(typeof f.fallback === 'string' && f.fallback.length > 0, `${lab.id} (${tier}) formula missing fallback`);
+        }
 
         const telemetry = lab.getTelemetry(state, result, tier);
         assertTrue(Array.isArray(telemetry) && telemetry.length > 0, `${lab.id} missing telemetry for ${tier}`);

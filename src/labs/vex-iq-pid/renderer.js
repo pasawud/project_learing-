@@ -8,10 +8,14 @@ import { VEX_IQ_LOOP_DT } from '../vex-iq-specs.js';
 function drawBanner(ctx, width, result) {
   ctx.save();
   const isNarrow = width < 440;
-  const settleStr = result.settlingTimeS !== null ? `${formatNumber(result.settlingTimeS, 2)} s` : 'ไม่นิ่งใน 5s';
-  const text = `Error: ${formatNumber(result.finalErrorCm, 1)} cm  •  Overshoot: ${formatNumber(result.overshootPct, 1)}%  •  เข้าเป้า: ${settleStr}`;
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
-  const boxW = Math.min(width - 24, ctx.measureText(text).width + 22);
+  const settleStr = result.settlingTimeS !== null
+    ? `${formatNumber(result.settlingTimeS, 2)}s`
+    : (isNarrow ? 'ไม่นิ่ง' : 'ไม่นิ่งใน 5s');
+  const text = isNarrow
+    ? `Err:${formatNumber(result.finalErrorCm, 1)}cm • OS:${formatNumber(result.overshootPct, 1)}% • ${settleStr}`
+    : `Error: ${formatNumber(result.finalErrorCm, 1)} cm  •  Overshoot: ${formatNumber(result.overshootPct, 1)}%  •  เข้าเป้า: ${settleStr}`;
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -31,7 +35,14 @@ function drawBanner(ctx, width, result) {
 }
 
 export function renderVexPid(canvas, _state, result, animState) {
+  if (!canvas) return;
   const { ctx, width, height } = setupHiDPICanvas(canvas);
+  if (!ctx) return;
+
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, width, height);
+
   const isNarrow = width < 440;
   drawGrid(ctx, width, height, isNarrow ? 24 : 32);
 
@@ -77,11 +88,14 @@ export function renderVexPid(canvas, _state, result, animState) {
   ctx.stroke();
   ctx.setLineDash([]);
 
+  const targetLabel = `เป้า ${result.targetCm} cm`;
   ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.success;
-  ctx.textAlign = targetX > width - 60 ? 'right' : 'center';
+  const labelW = ctx.measureText(targetLabel).width;
+  const clampedLabelX = Math.max(labelW / 2 + 8, Math.min(width - labelW / 2 - 8, targetX));
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.fillText(`เป้า ${result.targetCm} cm`, Math.min(width - 14, targetX), trackY - 31);
+  ctx.fillText(targetLabel, clampedLabelX, trackY - 31);
 
   // VEX IQ Robot Sprite at sample.x
   const botX = toScreenX(sample.x);
@@ -114,16 +128,22 @@ export function renderVexPid(canvas, _state, result, animState) {
   );
   ctx.restore();
 
-  // Bottom half: Step-Response Graph x(t)
-  const plotX = padX + (isNarrow ? 18 : 26);
+  // Bottom half: Step-Response Graph x(t) with title cleanly above plot box
+  const plotX = padX + (isNarrow ? 12 : 20);
   const plotW = Math.max(120, width - plotX - padX);
-  const plotY = trackY + (isNarrow ? 34 : 42);
-  const plotH = Math.max(64, height - plotY - (isNarrow ? 24 : 30));
+  const plotY = trackY + (isNarrow ? 44 : 54);
+  const plotH = Math.max(60, height - plotY - (isNarrow ? 22 : 28));
 
   const toPlotX = (t) => plotX + (Math.min(5.0, Math.max(0, t)) / 5.0) * plotW;
   const toPlotY = (cm) => plotY + plotH - (Math.max(0, Math.min(maxAxisCm, cm)) / maxAxisCm) * plotH;
 
   ctx.save();
+  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.fillStyle = COLORS.muted;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('กราฟระยะทาง x(t) เทียบเป้าหมาย', plotX, plotY - 4);
+
   ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
   ctx.strokeStyle = COLORS.border;
   ctx.lineWidth = 1.2;
@@ -176,15 +196,12 @@ export function renderVexPid(canvas, _state, result, animState) {
   ctx.arc(curX, curY, 4, 0, Math.PI * 2);
   ctx.fill();
 
-  // Axis labels
+  // Bottom time axis label
   ctx.font = '600 9.5px "IBM Plex Sans Thai", sans-serif';
   ctx.fillStyle = COLORS.muted;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText('กราฟระยะทาง x(t) เทียบเป้าหมาย', plotX + 8, plotY + 5);
-
   ctx.textAlign = 'center';
-  ctx.fillText('เวลา t (0 → 5.0 s)', plotX + plotW / 2, plotY + plotH + 6);
+  ctx.textBaseline = 'top';
+  ctx.fillText('เวลา t (0 → 5.0 s)', plotX + plotW / 2, plotY + plotH + 5);
   ctx.restore();
 
   drawBanner(ctx, width, result);

@@ -5,6 +5,8 @@ import { vexIqDrivetrainLab } from '../src/labs/vex-iq-drivetrain/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const rects = [];
+  let clears = 0;
   let pathsCount = 0;
   let arcsCount = 0;
   const stack = [];
@@ -12,8 +14,12 @@ function createMockCanvas(width = 640, height = 400) {
   const noop = () => {};
   const ctx = {
     setTransform: noop,
-    clearRect: noop,
-    fillRect: noop,
+    clearRect: () => {
+      clears += 1;
+    },
+    fillRect: (x, y, w, h) => {
+      rects.push({ x, y, w, h });
+    },
     save: () => {
       stack.push({ ...state });
     },
@@ -44,13 +50,17 @@ function createMockCanvas(width = 640, height = 400) {
     stroke: noop,
     clip: noop,
     setLineDash: noop,
-    measureText: (str) => ({ width: String(str ?? '').length * 6.5 }),
+    measureText: (str) => ({ width: String(str ?? '').length * 6.0 }),
     fillText: (text, x, y) => {
       const cos = Math.cos(state.rot);
       const sin = Math.sin(state.rot);
       const wx = state.tx + x * cos - y * sin;
       const wy = state.ty + x * sin + y * cos;
-      texts.push({ text: String(text), x: wx, y: wy });
+      const textStr = String(text);
+      const w = textStr.length * 6.0;
+      const left = ctx.textAlign === 'center' ? wx - w / 2 : ctx.textAlign === 'right' ? wx - w : wx;
+      const right = left + w;
+      texts.push({ text: textStr, x: wx, y: wy, left, right });
     },
     textAlign: 'left',
     textBaseline: 'alphabetic',
@@ -64,6 +74,8 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    rects,
+    getClears: () => clears,
     getPathsCount: () => pathsCount,
     getArcsCount: () => arcsCount,
     canvas: {
@@ -185,18 +197,26 @@ runSuite('VEX IQ Drivetrain Lab Contract', [
       assertTrue(Boolean(k.title) && Boolean(k.summary) && k.formulas.length > 0);
     }
   }],
-  ['renderVexDrivetrain stays inside bounds on desktop 640x400 and mobile 300x225', () => {
-    for (const [w, h] of [[640, 400], [300, 225]]) {
+  ['renderVexDrivetrain clears canvas, avoids overlaps, and fits bounds on 640x400, 360x270, and 300x225', () => {
+    for (const [w, h] of [[640, 400], [360, 270], [300, 225]]) {
       const mock = createMockCanvas(w, h);
-      const st = { ...vexIqDrivetrainLab.defaultState, rampDeg: 20 };
+      const st = { ...vexIqDrivetrainLab.defaultState, driverTeeth: 60, drivenTeeth: 12, rampDeg: 25 };
       const res = vexIqDrivetrainLab.compute(st);
       vexIqDrivetrainLab.render(mock.canvas, st, res, vexIqDrivetrainLab.defaultAnimState);
+      assertTrue(mock.getClears() >= 1, 'must clearRect each render');
+      assertTrue(mock.rects.some((r) => r.x === 0 && r.y === 0 && r.w >= w && r.h >= h), 'must fill background');
       assertTrue(mock.getPathsCount() > 3);
       assertTrue(mock.getArcsCount() >= 2);
       for (const t of mock.texts) {
-        assertTrue(t.x >= 0 && t.x <= w, `text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
+        assertTrue(t.left >= 0 && t.right <= w, `text clipped horizontally (${w}x${h}): "${t.text}" [${t.left.toFixed(1)}..${t.right.toFixed(1)}]`);
         assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
       }
+      const fPush = mock.texts.find((t) => t.text.includes('F_push'));
+      const fReq = mock.texts.find((t) => t.text.includes('F_req'));
+      assertTrue(Boolean(fPush && fReq));
+      const sameRow = Math.abs(fPush.y - fReq.y) < 12;
+      const horizOverlap = !(fPush.right + 4 <= fReq.left || fReq.right + 4 <= fPush.left);
+      assertTrue(!(sameRow && horizOverlap), `F_push and F_req overlap on ${w}x${h}`);
     }
   }],
 ]);

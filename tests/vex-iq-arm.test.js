@@ -5,13 +5,21 @@ import { vexIqArmLab } from '../src/labs/vex-iq-arm/index.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
+  const rects = [];
+  const arrows = [];
+  let clears = 0;
   let pathsCount = 0;
   let arcsCount = 0;
+  let lastMove = null;
   const noop = () => {};
   const ctx = {
     setTransform: noop,
-    clearRect: noop,
-    fillRect: noop,
+    clearRect: () => {
+      clears += 1;
+    },
+    fillRect: (x, y, w, h) => {
+      rects.push({ x, y, w, h });
+    },
     save: noop,
     restore: noop,
     translate: noop,
@@ -19,8 +27,15 @@ function createMockCanvas(width = 640, height = 400) {
     beginPath: () => {
       pathsCount += 1;
     },
-    moveTo: noop,
-    lineTo: noop,
+    moveTo: (x, y) => {
+      lastMove = { x, y };
+    },
+    lineTo: (x, y) => {
+      if (lastMove && ctx.strokeStyle === '#ea580c') {
+        arrows.push({ x1: lastMove.x, y1: lastMove.y, x2: x, y2: y });
+      }
+      lastMove = { x, y };
+    },
     closePath: noop,
     arc: () => {
       arcsCount += 1;
@@ -31,9 +46,12 @@ function createMockCanvas(width = 640, height = 400) {
     stroke: noop,
     clip: noop,
     setLineDash: noop,
-    measureText: (str) => ({ width: String(str ?? '').length * 6.5 }),
+    measureText: (str) => ({ width: String(str ?? '').length * 6.0 }),
     fillText: (text, x, y) => {
-      texts.push({ text: String(text), x, y });
+      const textStr = String(text);
+      const w = textStr.length * 6.0;
+      const left = ctx.textAlign === 'center' ? x - w / 2 : ctx.textAlign === 'right' ? x - w : x;
+      texts.push({ text: textStr, x, y, left, right: left + w });
     },
     textAlign: 'left',
     textBaseline: 'alphabetic',
@@ -47,6 +65,9 @@ function createMockCanvas(width = 640, height = 400) {
   };
   return {
     texts,
+    rects,
+    arrows,
+    getClears: () => clears,
     getPathsCount: () => pathsCount,
     getArcsCount: () => arcsCount,
     canvas: {
@@ -147,17 +168,25 @@ runSuite('VEX IQ Arm Lab Contract', [
       assertTrue(Boolean(k.title) && Boolean(k.summary) && k.formulas.length > 0);
     }
   }],
-  ['renderVexArm stays inside bounds on desktop 640x400 and mobile 300x225', () => {
-    for (const [w, h] of [[640, 400], [300, 225]]) {
-      const mock = createMockCanvas(w, h);
-      const st = { ...vexIqArmLab.defaultState, rubberBands: 4, armAngleDeg: 25 };
-      const res = vexIqArmLab.compute(st);
-      vexIqArmLab.render(mock.canvas, st, res, vexIqArmLab.defaultAnimState);
-      assertTrue(mock.getPathsCount() > 3);
-      assertTrue(mock.getArcsCount() >= 2);
-      for (const t of mock.texts) {
-        assertTrue(t.x >= 0 && t.x <= w, `text x out of bounds (${w}x${h}): ${t.text} at ${t.x}`);
-        assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${w}x${h}): ${t.text} at ${t.y}`);
+  ['renderVexArm clears canvas, keeps -20/90 deg arm in bounds, and avoids mobile clipping on 640x400, 360x270, 300x225', () => {
+    for (const [w, h] of [[640, 400], [360, 270], [300, 225]]) {
+      for (const angle of [-20, 0, 90]) {
+        const mock = createMockCanvas(w, h);
+        const st = { ...vexIqArmLab.defaultState, armPitch: 20, payloadGrams: 450, rubberBands: 4, armAngleDeg: angle };
+        const res = vexIqArmLab.compute(st);
+        vexIqArmLab.render(mock.canvas, st, res, vexIqArmLab.defaultAnimState);
+        assertTrue(mock.getClears() >= 1, 'must clearRect each render');
+        assertTrue(mock.rects.some((r) => r.x === 0 && r.y === 0 && r.w >= w && r.h >= h), 'must fill background');
+        assertTrue(mock.getPathsCount() > 3);
+        assertTrue(mock.getArcsCount() >= 2);
+        for (const t of mock.texts) {
+          assertTrue(t.left >= 0 && t.right <= w, `text clipped (${w}x${h}, ${angle}°): "${t.text}" [${t.left.toFixed(1)}..${t.right.toFixed(1)}]`);
+          assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${w}x${h}, ${angle}°): ${t.text} at ${t.y}`);
+        }
+        const gaugeTop = h - 48;
+        for (const seg of mock.arrows) {
+          assertTrue(seg.y1 <= gaugeTop && seg.y2 <= gaugeTop, `arrow enters gauge (${w}x${h}, ${angle}°): y=${seg.y2} > ${gaugeTop}`);
+        }
       }
     }
   }],
