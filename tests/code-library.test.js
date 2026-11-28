@@ -9,6 +9,14 @@ import {
   computeArcadeMixing,
 } from '../src/library/simulator.js';
 import { renderLibraryCanvas } from '../src/library/renderer.js';
+import {
+  LIBRARY_CATEGORIES,
+  LIBRARY_LEVELS,
+  LIBRARY_ENTRIES,
+  getLibraryEntryById,
+  filterLibraryEntries,
+} from '../src/library/catalog.js';
+import { DEPTH_TIERS } from '../src/core/depth.js';
 
 function createMockCanvas(width = 640, height = 400) {
   const texts = [];
@@ -182,5 +190,56 @@ runSuite('Library Simulator & Renderer', [
         }
       }
     }
+  }],
+]);
+
+runSuite('Library Catalog Invariants', [
+  ['defines 8 unique entries (4 control, 4 math) with Pseudocode, C++17, 3 depth tiers, and working dry-run sims', () => {
+    assertEqual(LIBRARY_CATEGORIES.map((c) => c.id).join(','), 'all,control,math');
+    assertEqual(LIBRARY_LEVELS.map((l) => l.id).join(','), 'all,fundamental,intermediate,advanced');
+    assertEqual(LIBRARY_ENTRIES.length, 8);
+    assertEqual(filterLibraryEntries({ category: 'control' }).length, 4);
+    assertEqual(filterLibraryEntries({ category: 'math' }).length, 4);
+    assertEqual(getLibraryEntryById('ctrl-pid-antiwindup')?.id, 'ctrl-pid-antiwindup');
+    assertEqual(getLibraryEntryById('unknown'), null);
+
+    const ids = new Set();
+    for (const entry of LIBRARY_ENTRIES) {
+      assertTrue(!ids.has(entry.id), `duplicate entry id: ${entry.id}`);
+      ids.add(entry.id);
+      assertTrue(typeof entry.pseudocode === 'string' && entry.pseudocode.length > 40, `missing pseudocode on ${entry.id}`);
+      assertTrue(typeof entry.cpp === 'string' && entry.cpp.length > 40, `missing cpp on ${entry.id}`);
+      assertTrue(Array.isArray(entry.controlsSchema) && entry.controlsSchema.length > 0, `missing controlsSchema on ${entry.id}`);
+
+      const params = { ...entry.defaultSimParams };
+      const res = entry.compute(params);
+      assertTrue(res && typeof res === 'object', `compute failed on ${entry.id}`);
+      const tel = entry.getTelemetry(params, res);
+      assertTrue(Array.isArray(tel) && tel.length >= 3, `telemetry missing on ${entry.id}`);
+
+      for (const tier of DEPTH_TIERS) {
+        assertTrue(typeof entry.summaryByDepth[tier] === 'string' && entry.summaryByDepth[tier].length > 0);
+        const k = entry.getKnowledge(params, res, tier);
+        assertTrue(Boolean(k.title) && Boolean(k.summary) && Array.isArray(k.formulas) && k.formulas.length > 0);
+        for (const f of k.formulas) {
+          assertTrue(typeof f.label === 'string' && typeof f.tex === 'string' && typeof f.fallback === 'string');
+        }
+      }
+
+      const mock = createMockCanvas(300, 225);
+      entry.render(mock.canvas, params, res);
+      assertTrue(mock.getClears() >= 1, `entry.render did not clearRect on ${entry.id}`);
+      for (const t of mock.texts) {
+        assertTrue(t.left >= 0 && t.right <= 300, `entry ${entry.id} clipped on 300x225: "${t.text}" [${t.left.toFixed(1)}..${t.right.toFixed(1)}]`);
+      }
+    }
+  }],
+  ['filterLibraryEntries handles regex-special search queries safely without throwing', () => {
+    const cppMatches = filterLibraryEntries({ query: 'std::clamp' });
+    assertTrue(cppMatches.length >= 1, 'should match std::clamp in C++ snippets');
+    const bracketMatches = filterLibraryEntries({ query: '[k]' });
+    assertTrue(Array.isArray(bracketMatches));
+    const emptyMatches = filterLibraryEntries({ query: '(((' });
+    assertEqual(emptyMatches.length, 0);
   }],
 ]);
