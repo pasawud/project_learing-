@@ -1,0 +1,186 @@
+// tests/code-library.test.js
+import { runSuite, assertEqual, assertNear, assertTrue } from './assert.js';
+import { highlightCode } from '../src/library/codeHighlight.js';
+import {
+  simulateControlPattern,
+  computeEncoderConversion,
+  computeCompoundGearMath,
+  computeArmCodeMath,
+  computeArcadeMixing,
+} from '../src/library/simulator.js';
+import { renderLibraryCanvas } from '../src/library/renderer.js';
+
+function createMockCanvas(width = 640, height = 400) {
+  const texts = [];
+  const rects = [];
+  let clears = 0;
+  let pathsCount = 0;
+  const noop = () => {};
+  const ctx = {
+    setTransform: noop,
+    clearRect: () => {
+      clears += 1;
+    },
+    fillRect: (x, y, w, h) => {
+      rects.push({ x, y, w, h });
+    },
+    save: noop,
+    restore: noop,
+    translate: noop,
+    rotate: noop,
+    beginPath: () => {
+      pathsCount += 1;
+    },
+    moveTo: noop,
+    lineTo: noop,
+    closePath: noop,
+    arc: noop,
+    rect: noop,
+    roundRect: noop,
+    fill: noop,
+    stroke: noop,
+    clip: noop,
+    setLineDash: noop,
+    measureText: (str) => ({ width: String(str ?? '').length * 6.0 }),
+    fillText: (text, x, y) => {
+      const s = String(text);
+      const w = s.length * 6.0;
+      const left = ctx.textAlign === 'center' ? x - w / 2 : ctx.textAlign === 'right' ? x - w : x;
+      texts.push({ text: s, x, y, left, right: left + w });
+    },
+    textAlign: 'left',
+    textBaseline: 'alphabetic',
+    font: '',
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    lineJoin: 'miter',
+    globalAlpha: 1,
+  };
+  return {
+    texts,
+    rects,
+    getClears: () => clears,
+    getPathsCount: () => pathsCount,
+    canvas: {
+      clientWidth: width,
+      clientHeight: height,
+      width,
+      height,
+      getContext: () => ctx,
+    },
+  };
+}
+
+runSuite('Code Highlighter', [
+  ['escapes HTML/XSS payloads and C++ template angle brackets safely', () => {
+    const raw = '#include <iostream>\nconst char* x = "<script>alert(1)</script>";\nreturn std::clamp<double>(v, -100, 100);';
+    const html = highlightCode(raw, 'cpp');
+    assertTrue(!html.includes('<script>'), 'must never emit raw <script>');
+    assertTrue(html.includes('&lt;script&gt;'), 'must escape script tags');
+    assertTrue(html.includes('&lt;iostream&gt;'), 'must escape <iostream>');
+    assertTrue(!html.includes('<double>'), 'must never emit raw <double>');
+    assertTrue(html.includes('&lt;<span class="tok-kw">double</span>&gt;'), 'must escape <double> brackets around keyword');
+  }],
+  ['highlights C++ comments, strings, keywords, and numbers without corrupting string interiors', () => {
+    const raw = '// if 42\nconst double kp = 1.8;\nconst char* msg = "if return 99";';
+    const html = highlightCode(raw, 'cpp');
+    assertTrue(html.includes('<span class="tok-comment">// if 42</span>'));
+    assertTrue(html.includes('<span class="tok-kw">const</span>'));
+    assertTrue(html.includes('<span class="tok-kw">double</span>'));
+    assertTrue(html.includes('<span class="tok-num">1.8</span>'));
+    assertTrue(html.includes('<span class="tok-string">&quot;if return 99&quot;</span>'));
+  }],
+  ['highlights Pseudocode keywords, hash comments, and numbers cleanly', () => {
+    const raw = '# PID loop\nFUNCTION step(err)\n  IF err > 0 THEN\n    RETURN 100\n  ENDIF';
+    const html = highlightCode(raw, 'pseudocode');
+    assertTrue(html.includes('<span class="tok-comment"># PID loop</span>'));
+    assertTrue(html.includes('<span class="tok-kw">FUNCTION</span>'));
+    assertTrue(html.includes('<span class="tok-kw">IF</span>'));
+    assertTrue(html.includes('<span class="tok-kw">RETURN</span>'));
+    assertTrue(html.includes('<span class="tok-num">100</span>'));
+  }],
+]);
+
+runSuite('Library Simulator & Renderer', [
+  ['simulateControlPattern handles time, bang-bang, p, pd, pid cleanly over 251 steps', () => {
+    for (const mode of ['time', 'bang-bang', 'p', 'pd', 'pid']) {
+      const res = simulateControlPattern(mode, { targetCm: 100, kp: 2.0, ki: 0.6, kd: 0.3, deadbandCm: 1.5, powerPct: 80 });
+      assertEqual(res.trace.length, 251);
+      assertTrue(Number.isFinite(res.finalXCm) && Number.isFinite(res.finalErrorCm));
+    }
+    const pd = simulateControlPattern('pd', { targetCm: 100, kp: 3.6, kd: 0.45, frictionLevel: 'normal' });
+    const p = simulateControlPattern('p', { targetCm: 100, kp: 3.6, frictionLevel: 'normal' });
+    assertTrue(pd.overshootPct < p.overshootPct, 'PD damping must reduce overshoot vs P-only');
+  }],
+  ['simulateControlPattern slew-gyro limits output slew step and reduces heading drift', () => {
+    const noGyro = simulateControlPattern('slew-gyro', {
+      targetCm: 100,
+      slewStepPct: 6,
+      kpGyro: 0,
+      driftBiasDeg: 10,
+    });
+    const withGyro = simulateControlPattern('slew-gyro', {
+      targetCm: 100,
+      slewStepPct: 6,
+      kpGyro: 1.8,
+      driftBiasDeg: 10,
+    });
+    assertTrue(withGyro.peakStepDeltaPct <= 6 + 1e-6, `slew step exceeded 6: ${withGyro.peakStepDeltaPct}`);
+    assertTrue(Math.abs(noGyro.finalHeadingErrorDeg) > 8, `expected drift without gyro, got ${noGyro.finalHeadingErrorDeg}`);
+    assertTrue(Math.abs(withGyro.finalHeadingErrorDeg) < 1.5, `expected gyro to hold heading, got ${withGyro.finalHeadingErrorDeg}`);
+    assertEqual(withGyro.baselineHeadingTrace.length, 251);
+  }],
+  ['computeEncoderConversion, computeCompoundGearMath, and computeArmCodeMath return exact math', () => {
+    const enc = computeEncoderConversion({ wheelCircumferenceMm: 200, gearRatio: 3, targetCm: 100, ticksPerRev: 360 });
+    assertNear(enc.wheelRevs, 5, 1e-6);
+    assertNear(enc.motorRevs, 15, 1e-6);
+    assertNear(enc.motorDegrees, 5400, 1e-6);
+    assertNear(enc.totalTicks, 5400, 1e-6);
+
+    const gear = computeCompoundGearMath({ N1: 12, N2: 36, N3: 12, N4: 60, useTwoStage: true, motorFreeRpm: 120, motorStallNm: 0.41 });
+    assertNear(gear.totalRatio, 15, 1e-6);
+    assertNear(gear.outputRpm, 8, 1e-6);
+    assertNear(gear.stallTorqueNm, 6.15, 1e-6);
+
+    const arm = computeArmCodeMath({ armMotors: 1, driverTeeth: 12, drivenTeeth: 36, armPitch: 18, payloadGrams: 450, rubberBands: 4, armAngleDeg: 0 });
+    assertTrue(arm.canHold && arm.motorLoadFraction <= 0.35);
+  }],
+  ['computeArcadeMixing enforces deadband, squared curve, and proportional desaturation', () => {
+    const dead = computeArcadeMixing({ throttle: 4, turn: -3, deadband: 5, curveMode: 'linear' });
+    assertEqual(dead.leftPct, 0);
+    assertEqual(dead.rightPct, 0);
+
+    const sq = computeArcadeMixing({ throttle: 50, turn: 0, deadband: 5, curveMode: 'squared' });
+    assertNear(sq.leftPct, 25, 1e-6);
+
+    const desat = computeArcadeMixing({ throttle: 100, turn: 100, deadband: 5, curveMode: 'linear' });
+    assertTrue(desat.wasDesaturated);
+    assertNear(desat.leftPct, 100, 1e-6);
+    assertNear(desat.rightPct, 0, 1e-6);
+  }],
+  ['renderLibraryCanvas clears canvas and fits bounds across all 5 simulator kinds on 640x400, 360x270, 300x225', () => {
+    const fixtures = [
+      ['control', { mode: 'pid', targetCm: 100, kp: 1.8, ki: 0.6, kd: 0.3 }, simulateControlPattern('pid', { targetCm: 100, kp: 1.8, ki: 0.6, kd: 0.3 })],
+      ['control', { mode: 'slew-gyro', targetCm: 100, slewStepPct: 8, kpGyro: 1.8, driftBiasDeg: 10 }, simulateControlPattern('slew-gyro', { targetCm: 100, slewStepPct: 8, kpGyro: 1.8, driftBiasDeg: 10 })],
+      ['encoder', { wheelCircumferenceMm: 200, gearRatio: 1, targetCm: 100, ticksPerRev: 360 }, computeEncoderConversion({ wheelCircumferenceMm: 200, gearRatio: 1, targetCm: 100, ticksPerRev: 360 })],
+      ['gear', { N1: 12, N2: 36, N3: 12, N4: 36, useTwoStage: false, motorFreeRpm: 120, motorStallNm: 0.41 }, computeCompoundGearMath({ N1: 12, N2: 36, N3: 12, N4: 36, useTwoStage: false, motorFreeRpm: 120, motorStallNm: 0.41 })],
+      ['arm', { armMotors: 1, driverTeeth: 12, drivenTeeth: 36, armPitch: 18, payloadGrams: 450, rubberBands: 4, armAngleDeg: 0 }, computeArmCodeMath({ armMotors: 1, driverTeeth: 12, drivenTeeth: 36, armPitch: 18, payloadGrams: 450, rubberBands: 4, armAngleDeg: 0 })],
+      ['arcade', { throttle: 80, turn: 40, deadband: 5, curveMode: 'linear' }, computeArcadeMixing({ throttle: 80, turn: 40, deadband: 5, curveMode: 'linear' })],
+    ];
+    for (const [w, h] of [[640, 400], [360, 270], [300, 225]]) {
+      for (const [kind, params, result] of fixtures) {
+        const mock = createMockCanvas(w, h);
+        renderLibraryCanvas(mock.canvas, kind, params, result);
+        assertTrue(mock.getClears() >= 1, `missing clearRect for ${kind}`);
+        assertTrue(mock.rects.some((r) => r.x === 0 && r.y === 0 && r.w >= w && r.h >= h), `missing bg fill for ${kind}`);
+        assertTrue(mock.getPathsCount() >= 2, `missing draw paths for ${kind}`);
+        for (const t of mock.texts) {
+          assertTrue(t.left >= 0 && t.right <= w, `text clipped (${kind} ${w}x${h}): "${t.text}" [${t.left.toFixed(1)}..${t.right.toFixed(1)}]`);
+          assertTrue(t.y >= 0 && t.y <= h, `text y out of bounds (${kind} ${w}x${h}): ${t.text} at ${t.y}`);
+        }
+      }
+    }
+  }],
+]);
