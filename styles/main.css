@@ -309,6 +309,12 @@ input {
   color: var(--muted);
 }
 
+.lab-category-tag--vex-iq {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
 .lab-card-title {
   margin: 0;
   font-size: 1.12rem;

@@ -25,6 +25,7 @@ import {
 const CATEGORY_LABELS = Object.freeze({
   engineering: 'วิศวกรรม (Engineering)',
   science: 'วิทยาศาสตร์ (Science)',
+  'vex-iq': 'VEX IQ (Robotics)',
 });
 
 function cloneData(value) {
@@ -78,6 +79,26 @@ function getLabIconSvg(labId) {
         <path d="M3 15c2.2-6 4.4-6 6.6 0s4.4 6 6.6 0 4.4-6 6.6 0 2.2 3 2.2 0" stroke="#0284c7" />
         <circle cx="9.6" cy="10.5" r="2" fill="#4f46e5" stroke="none" />
         <circle cx="16.2" cy="19.5" r="2" fill="#ea580c" stroke="none" />
+      </svg>`;
+    case 'vex-iq-drivetrain':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="4" y="9" width="20" height="8" rx="3" />
+        <circle cx="9" cy="19" r="3.5" stroke="#4f46e5" />
+        <circle cx="19" cy="19" r="3.5" stroke="#ea580c" />
+        <path d="M12 6l4 0M14 4v4" stroke="#0284c7" />
+      </svg>`;
+    case 'vex-iq-arm':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 23V8M4 23h8" />
+        <path d="M6 15l14-6" stroke="#4f46e5" stroke-width="2.4" />
+        <path d="M6 9l8 3" stroke="#ea580c" />
+        <rect x="19" y="6" width="5" height="5" rx="1" stroke="#ea580c" />
+      </svg>`;
+    case 'vex-iq-pid':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 21h20" />
+        <path d="M4 10h20" stroke="#059669" stroke-dasharray="3 2" />
+        <path d="M4 21c3-11 6-14 10-12 3 1.5 5 1 10 1" stroke="#4f46e5" />
       </svg>`;
     default:
       return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -166,7 +187,7 @@ export function boot() {
         <article class="lab-card" data-lab-id="${escapeHtml(lab.id)}">
           <div class="lab-card-head">
             <div class="lab-card-icon" aria-hidden="true">${getLabIconSvg(lab.id)}</div>
-            <span class="lab-category-tag">${escapeHtml(categoryLabel)}</span>
+            <span class="lab-category-tag lab-category-tag--${escapeHtml(lab.category)}">${escapeHtml(categoryLabel)}</span>
           </div>
           <div>
             <h2 class="lab-card-title">${escapeHtml(primary)}</h2>

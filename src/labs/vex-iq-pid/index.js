@@ -8,7 +8,7 @@ import { VEX_PID_PRESETS, getVexPidKnowledge, getVexPidTelemetry } from './conte
 export const vexIqPidLab = {
   id: 'vex-iq-pid',
   category: 'vex-iq',
-  title: 'ระบบควบคุมอัตโนมัติ VEX IQ: Gyro & PID',
+  title: 'ระบบควบคุมอัตโนมัติ VEX IQ (Gyro & PID)',
   subtitle: 'เปรียบเทียบเดินตามเวลา (Time-based) กับ P และ Discrete PID บนลูป 20 ms ภายใต้แรงเสียดทานสนามจริง',
   summaryByDepth: {
     elementary: 'เข้าใจว่าทำไมหุ่นต้องใช้เซนเซอร์ชะลอความเร็วก่อนถึงเส้นชัยแทนการนับเวลาเดิน',

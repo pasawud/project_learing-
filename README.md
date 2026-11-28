@@ -2,12 +2,18 @@
 
 Interactive, zero-build engineering and science learning hub built with native ES2022 modules, HTML5 Canvas, and a 3-tier depth system (`ประถม`, `มัธยม`, `มหาลัย`).
 
-## Labs Included (v1)
+## Labs Included
 
+### Engineering & Science
 - **Gears (`gears`)** — ระบบเฟืองและอัตราทด (2-gear & 3-gear-idler trains, speed, torque, power & efficiency)
 - **Torque & Levers (`torque`)** — แรงบิดและสมดุลคาน (wrench cross-product torque & dynamic balance beam)
 - **Fluid Pressure & Hydraulics (`hydraulics`)** — ความดันของไหลและไฮดรอลิก (Pascal's law press, mechanical advantage, work conservation)
 - **Waves & Pendulum (`waves`)** — คลื่นและการสั่นพ้อง (damped RK4 pendulum & transverse mechanical wave)
+
+### VEX IQ Robotics (Fundamental → Advanced)
+- **VEX IQ Drivetrain (`vex-iq-drivetrain`)** — ชุดขับเคลื่อนและอัตราทด VEX IQ (`12T–60T` gears, `200mm`/`250mm` wheels, 2 vs 4 motors, ramp load)
+- **VEX IQ Arm & Rubber Bands (`vex-iq-arm`)** — แขนกลและยางรัดช่วยยก VEX IQ (`12.7 mm` pitch arms, torque & rubber-band counterbalance)
+- **VEX IQ Autonomous PID (`vex-iq-pid`)** — ระบบควบคุมอัตโนมัติ VEX IQ (Time-based vs P vs discrete `20 ms` PID under low/normal/high friction)
 
 ## Running Locally
 

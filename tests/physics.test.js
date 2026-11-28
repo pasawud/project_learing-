@@ -6,6 +6,10 @@ import './gears.test.js';
 import './torque.test.js';
 import './hydraulics.test.js';
 import './waves.test.js';
+import './vex-iq-specs.test.js';
+import './vex-iq-drivetrain.test.js';
+import './vex-iq-arm.test.js';
+import './vex-iq-pid.test.js';
 
 import { runSuite, assertEqual, assertTrue } from './assert.js';
 import { DEPTH_TIERS } from '../src/core/depth.js';
@@ -17,21 +21,21 @@ import {
 } from '../src/labs/registry.js';
 
 runSuite('Lab Registry Invariants', [
-  ['LAB_CATEGORIES defines all, engineering, and science entries', () => {
+  ['LAB_CATEGORIES defines all, engineering, science, and vex-iq entries', () => {
     assertTrue(Array.isArray(LAB_CATEGORIES), 'LAB_CATEGORIES must be an array');
     const ids = LAB_CATEGORIES.map((c) => c.id);
-    assertEqual(ids.join(','), 'all,engineering,science');
+    assertEqual(ids.join(','), 'all,engineering,science,vex-iq');
     for (const cat of LAB_CATEGORIES) {
       assertTrue(typeof cat.label === 'string' && cat.label.length > 0, `missing label on category ${cat.id}`);
     }
   }],
-  ['LABS registers all 4 v1 labs with unique IDs and valid categories', () => {
-    assertEqual(LABS.length, 4);
+  ['LABS registers all 7 labs with unique IDs and valid categories', () => {
+    assertEqual(LABS.length, 7);
     const ids = LABS.map((lab) => lab.id);
     assertEqual(new Set(ids).size, LABS.length, 'lab IDs must be unique');
-    assertEqual(ids.join(','), 'gears,torque,hydraulics,waves');
+    assertEqual(ids.join(','), 'gears,torque,hydraulics,waves,vex-iq-drivetrain,vex-iq-arm,vex-iq-pid');
 
-    const validCategories = new Set(['engineering', 'science']);
+    const validCategories = new Set(['engineering', 'science', 'vex-iq']);
     for (const lab of LABS) {
       assertTrue(validCategories.has(lab.category), `invalid category on ${lab.id}`);
       assertTrue(typeof lab.title === 'string' && lab.title.length > 0, `missing title on ${lab.id}`);
@@ -51,10 +55,11 @@ runSuite('Lab Registry Invariants', [
     assertEqual(getLabById(''), null);
     assertEqual(getLabById(null), null);
 
-    assertEqual(filterLabsByCategory('all').length, 4);
+    assertEqual(filterLabsByCategory('all').length, 7);
     assertEqual(filterLabsByCategory('engineering').length, 3);
     assertEqual(filterLabsByCategory('science').length, 1);
-    assertEqual(filterLabsByCategory('nonexistent').length, 4);
+    assertEqual(filterLabsByCategory('vex-iq').length, 3);
+    assertEqual(filterLabsByCategory('nonexistent').length, 7);
   }],
   ['every lab has >= 3 presets including >= 1 challenge predicate and all 3 depth tiers', () => {
     for (const lab of LABS) {
