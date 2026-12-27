@@ -15,7 +15,7 @@ function drawBanner(ctx, width, result) {
   const text = isNarrow
     ? `i=${formatNumber(result.ratio, 2)}:1 • ${formatNumber(result.linearSpeedMs, 2)} m/s • ${statusLabel}`
     : `อัตราทด ${formatNumber(result.ratio, 2)} : 1  •  v = ${formatNumber(result.linearSpeedMs, 2)} m/s  •  ${statusLabel}`;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12.5px "IBM Plex Sans Thai Looped", sans-serif';
   const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
@@ -72,7 +72,7 @@ function drawSpokedWheel(ctx, cx, cy, radius, angle, accentColor, label) {
 
   if (label) {
     ctx.save();
-    ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.muted;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
@@ -160,7 +160,7 @@ function drawLoadGauge(ctx, x, y, w, h, result) {
   ctx.stroke();
 
   const isNarrow = w < 360;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -239,7 +239,7 @@ export function renderVexDrivetrain(canvas, state, result, animState) {
 
   // VEX IQ plastic chassis beam
   const beamY = wheelY - chassisH + wheelRadius * 0.25;
-  ctx.fillStyle = '#eef2ff';
+  ctx.fillStyle = '#e6edfb';
   ctx.strokeStyle = COLORS.input;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -290,7 +290,7 @@ export function renderVexDrivetrain(canvas, state, result, animState) {
   }
 
   // Robot label centered cleanly above chassis without colliding with force vectors
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 11px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 11px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -310,7 +310,7 @@ export function renderVexDrivetrain(canvas, state, result, animState) {
     ctx.beginPath();
     ctx.arc(pivotX, groundY, 34, -rampRad, 0);
     ctx.stroke();
-    ctx.font = '600 11px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = '600 11px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.accent;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';

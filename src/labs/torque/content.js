@@ -45,7 +45,7 @@ export const TORQUE_PRESETS = [
   },
   {
     id: 'torque-challenge',
-    label: 'ภารกิจ: ปรับระยะ r₂ จนคานสมดุล',
+    label: 'ปรับระยะ r₂ จนคานสมดุล',
     description: 'โหมดคานสมดุล: ทางซ้าย F₁ = 60 N, r₁ = 1.0 m ให้ตั้ง F₂ = 20 N แล้วปรับ r₂ จนคานสมดุล',
     targetText: 'โหมดคานสมดุล: ทางซ้าย F₁ = 60 N, r₁ = 1.0 m ให้ตั้ง F₂ = 20 N แล้วปรับ r₂ จนคานสมดุล',
     isChallenge: true,

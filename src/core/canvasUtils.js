@@ -3,20 +3,20 @@
 // Safe to import in headless JS environments (no top-level window/document access).
 
 export const COLORS = Object.freeze({
-  input: '#4f46e5',
-  inputSoft: '#eef2ff',
-  output: '#ea580c',
-  outputSoft: '#fff7ed',
-  success: '#059669',
-  successSoft: '#ecfdf5',
-  accent: '#0284c7',
-  accentSoft: '#f0f9ff',
-  ink: '#0f172a',
-  muted: '#64748b',
-  border: '#e2e8f0',
-  grid: '#edf2f7',
+  input: '#2353c4',
+  inputSoft: '#e6edfb',
+  output: '#c9470a',
+  outputSoft: '#fdeee3',
+  success: '#15784f',
+  successSoft: '#e2f3ea',
+  accent: '#0b7285',
+  accentSoft: '#e3f2f4',
+  ink: '#14261f',
+  muted: '#52665d',
+  border: '#cbd8d0',
+  grid: '#edf2ef',
   paper: '#ffffff',
-  bg: '#f8fafc',
+  bg: '#f5f8f6',
 });
 
 export function setupHiDPICanvas(canvas, logicalWidth, logicalHeight) {
@@ -42,7 +42,7 @@ export function drawGrid(ctx, w, h, step = 40, opts = {}) {
   const {
     color = COLORS.grid,
     majorEvery = 0,
-    majorColor = '#dde6f0',
+    majorColor = '#dce6e0',
     lineWidth = 1,
   } = opts;
 
@@ -83,7 +83,7 @@ export function drawArrow(ctx, x1, y1, x2, y2, opts = {}) {
     dashPattern = [5, 4],
     label = '',
     labelOffset = { x: 0, y: -10 },
-    font = '600 12px "IBM Plex Sans Thai", sans-serif',
+    font = '600 12px "IBM Plex Sans Thai Looped", sans-serif',
   } = opts;
 
   const dx = x2 - x1;
@@ -141,5 +141,17 @@ export function drawArrow(ctx, x1, y1, x2, y2, opts = {}) {
     ctx.fillText(label, mx, my);
   }
 
+  ctx.restore();
+}
+
+/** Draws one line of text; the shared shorthand for the newer lab renderers. */
+export function drawText(ctx, text, x, y, opts = {}) {
+  const { size = 13, weight = 600, color = COLORS.ink, align = 'center', base = 'middle' } = opts;
+  ctx.save();
+  ctx.font = `${weight} ${size}px "IBM Plex Sans Thai Looped", sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = base;
+  ctx.fillText(text, x, y);
   ctx.restore();
 }

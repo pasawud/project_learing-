@@ -14,7 +14,7 @@ function drawBanner(ctx, width, result) {
   const text = isNarrow
     ? `Err:${formatNumber(result.finalErrorCm, 1)}cm • OS:${formatNumber(result.overshootPct, 1)}% • ${settleStr}`
     : `Error: ${formatNumber(result.finalErrorCm, 1)} cm  •  Overshoot: ${formatNumber(result.overshootPct, 1)}%  •  เข้าเป้า: ${settleStr}`;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12.5px "IBM Plex Sans Thai Looped", sans-serif';
   const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
@@ -89,7 +89,7 @@ export function renderVexPid(canvas, _state, result, animState) {
   ctx.setLineDash([]);
 
   const targetLabel = `เป้า ${result.targetCm} cm`;
-  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.success;
   const labelW = ctx.measureText(targetLabel).width;
   const clampedLabelX = Math.max(labelW / 2 + 8, Math.min(width - labelW / 2 - 8, targetX));
@@ -117,7 +117,7 @@ export function renderVexPid(canvas, _state, result, animState) {
   ctx.fill();
 
   // Live position + motor power readout
-  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -138,7 +138,7 @@ export function renderVexPid(canvas, _state, result, animState) {
   const toPlotY = (cm) => plotY + plotH - (Math.max(0, Math.min(maxAxisCm, cm)) / maxAxisCm) * plotH;
 
   ctx.save();
-  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
@@ -197,7 +197,7 @@ export function renderVexPid(canvas, _state, result, animState) {
   ctx.fill();
 
   // Bottom time axis label
-  ctx.font = '600 9.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 9.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';

@@ -23,7 +23,7 @@ export const VEX_DRIVETRAIN_PRESETS = [
   },
   {
     id: 'iq-drive-challenge',
-    label: 'ท้าทาย: 2 มอเตอร์ ล้อ 250mm ไต่ทางลาด 20°',
+    label: '2 มอเตอร์ ล้อ 250mm ไต่ทางลาด 20°',
     isChallenge: true,
     targetText: 'คงค่า 2 มอเตอร์, ล้อ 250mm, หนัก ≥ 2.5 kg, ชัน ≥ 20° แล้วทดเฟืองให้ไต่ไหวและภาระมอเตอร์ ≤ 35%',
     params: { driveMotors: 2, driverTeeth: 36, drivenTeeth: 36, wheelType: '250mm', robotMassKg: 2.5, rampDeg: 20 },

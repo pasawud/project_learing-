@@ -35,7 +35,7 @@ export const HYDRAULICS_PRESETS = [
   {
     id: 'glycerin-press',
     label: 'อัดไฮดรอลิกกลีเซอรีน (Glycerin)',
-    description: 'ใช้กลีเซอรีนความหนาแน่นสูง (1,260 kg/m³) เพื่อเทียบความดันสถิต ΔP_h ในระดับมหาลัย',
+    description: 'ใช้กลีเซอรีนความหนาแน่นสูง (1,260 kg/m³) เพื่อเทียบความดันสถิต ΔP_h ในระดับเชิงลึก',
     isChallenge: false,
     params: {
       F1: 60,

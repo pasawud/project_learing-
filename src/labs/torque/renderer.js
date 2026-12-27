@@ -24,7 +24,7 @@ function drawRoundedBox(ctx, x, y, w, h, radius) {
 function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.save();
   const isNarrow = width < 440;
-  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai Looped", sans-serif' : '600 12.5px "IBM Plex Sans Thai Looped", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 26);
   const boxH = isNarrow ? 24 : 28;
@@ -120,7 +120,7 @@ function drawTorqueArc(ctx, cx, cy, radius, torque, width = 640) {
   ctx.fill();
 
   const isNarrow = width <= 480;
-  ctx.font = isNarrow ? '700 11px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 11px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   const labelText = `τ = ${formatNumber(torque, 1)} N·m`;
   const labelW = ctx.measureText(labelText).width;
   const desiredRightX = cx - radius - 8;
@@ -184,7 +184,7 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -261,7 +261,7 @@ function renderWrenchMode(ctx, width, height, result) {
   // Label for r_perp kept clear of the r label, torque arc, and force vector across 15..165 deg.
   const midX = (px + qx) / 2;
   const midY = (py + qy) / 2;
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   if (Math.abs(thetaDeg - 90) <= 18) {
     ctx.textAlign = 'center';
     if (armPx >= (isNarrow ? 68 : 90)) {
@@ -295,7 +295,7 @@ function renderWrenchMode(ctx, width, height, result) {
   ctx.stroke();
 
   const labelAngle = -thetaRad / 2;
-  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   const thetaLabelX = ax + (thetaArcR + 6) * Math.cos(labelAngle);
   if (thetaLabelX > width - 48) {
     ctx.textAlign = 'right';
@@ -318,7 +318,7 @@ function renderWrenchMode(ctx, width, height, result) {
     color: COLORS.input,
     lineWidth: isNarrow ? 2.6 : 3.2,
     headLength: isNarrow ? 8 : 11,
-    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif',
+    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12px "IBM Plex Sans Thai Looped", sans-serif',
     label: `F = ${formatNumber(F, 0)} N`,
     labelOffset: {
       x: forceLabelOffsetX,
@@ -426,7 +426,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
   // Distance graduation ticks at every 0.5 m
   ctx.strokeStyle = '#94a3b8';
   ctx.fillStyle = COLORS.muted;
-  ctx.font = isNarrow ? '600 9px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9px "IBM Plex Sans Thai Looped", sans-serif' : '600 10px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   for (let m = -3; m <= 3; m += 0.5) {
@@ -455,7 +455,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
     ctx.stroke();
 
     ctx.fillStyle = strokeColor;
-    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai", sans-serif' : '700 11px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 11px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     ctx.fillText(title, localX, topY - 3);
@@ -481,7 +481,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
     ctx.lineTo(endX, y + 4);
     ctx.stroke();
 
-    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai", sans-serif' : '700 11.5px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '700 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 11.5px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     ctx.fillText(label, endX / 2, y + 3);
@@ -531,7 +531,7 @@ function renderBalanceMode(ctx, width, height, result, animState) {
 
   // Left & right torque readouts near bottom corners
   ctx.save();
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.textBaseline = 'top';
   const readoutY = Math.min(height - 14, groundY + (isNarrow ? 6 : 12));
 

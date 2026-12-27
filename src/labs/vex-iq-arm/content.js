@@ -23,7 +23,7 @@ export const VEX_ARM_PRESETS = [
   },
   {
     id: 'iq-arm-challenge',
-    label: 'ท้าทาย: ใช้ยางรัดช่วยแขนยาว 18 Pitch ยก 450g',
+    label: 'ใช้ยางรัดช่วยแขนยาว 18 Pitch ยก 450g',
     isChallenge: true,
     targetText: 'คง 1 มอเตอร์, 12T→36T, แขน ≥ 18 Pitch, ของ ≥ 450g, มุม ~0° แล้วใส่ยางรัดจนภาระ ≤ 35% โดยไม่ตึงเกิน (ไม่ดีดขึ้นเอง)',
     params: { armMotors: 1, driverTeeth: 12, drivenTeeth: 36, armPitch: 18, payloadGrams: 450, rubberBands: 0, armAngleDeg: 0 },

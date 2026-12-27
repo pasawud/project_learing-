@@ -23,7 +23,7 @@ function drawBanner(ctx, width, result) {
   const text = isNarrow
     ? `τg=${formatNumber(result.gravityTorqueNm, 2)} • ยาง=${formatNumber(result.rubberAssistNm, 2)} • ${status}`
     : `τ_g = ${formatNumber(result.gravityTorqueNm, 2)} N·m  •  ยางช่วย ${formatNumber(result.rubberAssistNm, 2)} N·m  •  ${status}`;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12.5px "IBM Plex Sans Thai Looped", sans-serif';
   const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
@@ -121,7 +121,7 @@ function drawTorqueGauge(ctx, x, y, w, h, result) {
   ctx.stroke();
 
   const isNarrow = w < 380;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -203,7 +203,7 @@ export function renderVexArm(canvas, state, result, animState) {
     ctx.beginPath();
     ctx.arc(towerX, pivotY, 32, Math.min(0, rad), Math.max(0, rad));
     ctx.stroke();
-    ctx.font = '600 10.5px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.accent;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -234,7 +234,7 @@ export function renderVexArm(canvas, state, result, animState) {
 
     const bandMidX = (towerX + attachX) / 2;
     const bandMidY = (anchorY + attachY) / 2 - 10;
-    ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.output;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -273,7 +273,7 @@ export function renderVexArm(canvas, state, result, animState) {
   ctx.rotate(rad);
 
   const beamH = isNarrow ? 12 : 14;
-  ctx.fillStyle = '#eef2ff';
+  ctx.fillStyle = '#e6edfb';
   ctx.strokeStyle = COLORS.input;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -294,7 +294,7 @@ export function renderVexArm(canvas, state, result, animState) {
   // Payload block & downward gravity vector
   const boxSize = isNarrow ? 20 : 26;
   ctx.save();
-  ctx.fillStyle = '#fff7ed';
+  ctx.fillStyle = '#fdeee3';
   ctx.strokeStyle = COLORS.output;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -302,7 +302,7 @@ export function renderVexArm(canvas, state, result, animState) {
   ctx.fill();
   ctx.stroke();
 
-  ctx.font = '700 9.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '700 9.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.output;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

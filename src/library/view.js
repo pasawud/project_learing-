@@ -2,7 +2,7 @@
 // DOM views for #/library (Searchable Code & Formula Catalog) and #/library/:id (Pattern Detail + Live Simulator).
 // Safe to import in headless JS environments (zero top-level window/document access).
 
-import { DEPTH_META, normalizeDepth } from '../core/depth.js';
+import { normalizeDepth } from '../core/depth.js';
 import { escapeHtml } from '../core/mathRender.js';
 import { createLabControls, renderKnowledgePanel, renderTelemetry } from '../core/controls.js';
 import { highlightCode } from './codeHighlight.js';
@@ -77,20 +77,20 @@ export function mountLibraryCatalog(appEl, appState, registerDepthHandler) {
   }).join('');
 
   appEl.innerHTML = `
+    <div class="page">
     <section class="hub-hero">
       <div class="hub-hero-top">
-        <h1>คลังโค้ด &amp; สูตรวิศวกรรม (Code &amp; Formula Library)</h1>
-        <span class="depth-badge" data-lib-depth-badge></span>
+        <h1>คลังโค้ดและสูตร</h1>
       </div>
       <p>
-        รวมแพตเทิร์นโค้ด <strong>Pseudocode</strong> และ <strong>C++17</strong> ทั้งการควบคุม PID และการคำนวณทางกลศาสตร์-หุ่นยนต์ พร้อมตัวจำลองผลลัพธ์สดในทุกบท
+        โค้ดหุ่นยนต์และสูตรคำนวณที่เอาไปใช้ได้จริง มีทั้ง Pseudocode และ C++17 ทุกบทมีตัวจำลองให้ปรับค่าดูผล
       </p>
       <div class="library-search-row">
         <input
           type="search"
           class="library-search-input"
           data-lib-search
-          placeholder="ค้นหาแพตเทิร์น, สูตร, คำสั่ง (เช่น PID, Encoder, Clamp, Slew, Arcade...)"
+          placeholder="ค้นหา เช่น PID, Encoder, Arcade"
           value="${escapeHtml(filter.query)}"
           aria-label="ค้นหาในคลังโค้ดและสูตร"
         />
@@ -107,30 +107,23 @@ export function mountLibraryCatalog(appEl, appState, registerDepthHandler) {
       </div>
     </div>
 
-    <section class="lab-grid" data-lib-results aria-label="รายการแพตเทิร์นในคลังโค้ด"></section>
+    <section class="lab-grid" data-lib-results aria-label="รายการในคลังโค้ด"></section>
+    </div>
   `;
 
   const searchInput = appEl.querySelector('[data-lib-search]');
   const countEl = appEl.querySelector('[data-lib-count]');
   const resultsEl = appEl.querySelector('[data-lib-results]');
-  const depthBadgeEl = appEl.querySelector('[data-lib-depth-badge]');
-
-  function syncDepthBadge() {
-    const tier = normalizeDepth(appState.depth);
-    const meta = DEPTH_META[tier];
-    depthBadgeEl.className = `depth-badge depth-badge--${tier}`;
-    depthBadgeEl.textContent = meta.label;
-  }
 
   function renderCards() {
     const tier = normalizeDepth(appState.depth);
     const entries = filterLibraryEntries(filter);
-    countEl.textContent = `พบ ${entries.length} แพตเทิร์น`;
+    countEl.textContent = `พบ ${entries.length} รายการ`;
 
     if (entries.length === 0) {
       resultsEl.innerHTML = `
         <div class="empty-state" style="grid-column: 1 / -1;">
-          <p style="margin: 0;">ไม่พบแพตเทิร์นที่ตรงกับคำค้น “${escapeHtml(filter.query)}” — ลองล้างคำค้นหรือเลือกหมวด "ทั้งหมด"</p>
+          <p style="margin: 0;">ไม่พบรายการที่ตรงกับ “${escapeHtml(filter.query)}” — ลองล้างคำค้นหรือเลือกหมวด "ทั้งหมด"</p>
         </div>
       `;
       return;
@@ -157,7 +150,7 @@ export function mountLibraryCatalog(appEl, appState, registerDepthHandler) {
           <p class="lab-card-summary">${escapeHtml(summary)}</p>
           <div class="lab-card-vars">${tagsHtml}</div>
           <a href="#/library/${encodeURIComponent(entry.id)}" class="btn-primary">
-            เปิดดูโค้ด &amp; ทดลอง →
+            ดูโค้ดและทดลอง
           </a>
         </article>
       `;
@@ -195,11 +188,9 @@ export function mountLibraryCatalog(appEl, appState, registerDepthHandler) {
   }
 
   registerDepthHandler(() => {
-    syncDepthBadge();
     renderCards();
   });
 
-  syncDepthBadge();
   renderCards();
 
   return () => {
@@ -211,13 +202,15 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
   const entry = getLibraryEntryById(entryId);
   if (!entry) {
     appEl.innerHTML = `
+      <div class="page">
       <section class="empty-state">
-        <h1 class="lab-title">ไม่พบข้อมูลแพตเทิร์น “${escapeHtml(entryId)}”</h1>
-        <p>ไม่พบหัวข้อที่ระบุในคลังโค้ดและสูตร — กรุณาเลือกจากรายการหลัก</p>
+        <h1>ไม่พบ “${escapeHtml(entryId)}” ในคลัง</h1>
+        <p>ลิงก์อาจพิมพ์ผิด เลือกจากรายการในคลังได้เลย</p>
         <p style="margin-bottom: 0;">
-          <a href="#/library" class="btn-primary">← กลับคลังโค้ด &amp; สูตร</a>
+          <a href="#/library" class="btn-primary">กลับคลังโค้ดและสูตร</a>
         </p>
       </section>
+      </div>
     `;
     registerDepthHandler(null);
     return () => {};
@@ -228,19 +221,19 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
   let copyTimer = null;
 
   const relatedLabLink = entry.relatedLabId
-    ? `<a href="#/lab/${encodeURIComponent(entry.relatedLabId)}" class="btn-secondary">เปิดห้องทดลองที่เกี่ยวข้อง →</a>`
+    ? `<a href="#/lab/${encodeURIComponent(entry.relatedLabId)}" class="btn-secondary">เปิดบทเรียนที่เกี่ยวข้อง</a>`
     : '';
 
   appEl.innerHTML = `
+    <div class="page">
     <div class="lab-header">
       <div class="lab-title-block">
-        <a href="#/library" class="lab-back-link">← กลับคลังโค้ด &amp; สูตร (Library)</a>
+        <a href="#/library" class="lab-back-link">คลังโค้ดและสูตร</a>
         <h1 class="lab-title">${escapeHtml(entry.title)}</h1>
         <p class="library-detail-subtitle">${escapeHtml(entry.subtitle)}</p>
       </div>
       <div class="library-detail-actions">
         ${relatedLabLink}
-        <span class="depth-badge" data-lib-detail-depth></span>
       </div>
     </div>
 
@@ -253,7 +246,7 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
               <button type="button" class="segmented-btn is-active" data-code-tab="cpp">C++17</button>
               <button type="button" class="segmented-btn code-split-btn" data-code-tab="split">เทียบคู่กัน</button>
             </div>
-            <button type="button" class="btn-secondary code-copy-btn" data-copy-code>คัดลอกโค้ด (Copy)</button>
+            <button type="button" class="btn-secondary code-copy-btn" data-copy-code>คัดลอกโค้ด</button>
           </div>
           <div class="code-panes" data-code-panes></div>
         </section>
@@ -264,8 +257,8 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
       <div class="library-sim-col">
         <section class="panel-card canvas-card">
           <div class="panel-title">
-            <span>จำลองการทำงานจริง (Live Dry-Run)</span>
-            <button type="button" class="btn-secondary library-toolbar-btn" data-lib-reset>↺ รีเซ็ตค่า</button>
+            <span>ผลเมื่อรันโค้ดนี้</span>
+            <button type="button" class="btn-secondary library-toolbar-btn" data-lib-reset>คืนค่าเริ่มต้น</button>
           </div>
           <div class="canvas-frame">
             <canvas class="lab-canvas" aria-label="กราฟจำลองการทำงานของแพตเทิร์น"></canvas>
@@ -273,19 +266,19 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
         </section>
 
         <section class="panel-card">
-          <h2 class="panel-title">ผลลัพธ์ตัวแปรจากโค้ด (Live Output)</h2>
+          <h2 class="panel-title">ค่าที่โค้ดคำนวณได้</h2>
           <div data-lib-telemetry></div>
         </section>
 
         <section class="panel-card">
-          <h2 class="panel-title">ทดลองปรับค่าพารามิเตอร์ (Parameters)</h2>
+          <h2 class="panel-title">ปรับค่า</h2>
           <div data-lib-controls></div>
         </section>
       </div>
     </div>
+    </div>
   `;
 
-  const depthBadgeEl = appEl.querySelector('[data-lib-detail-depth]');
   const codePanesEl = appEl.querySelector('[data-code-panes]');
   const copyBtn = appEl.querySelector('[data-copy-code]');
   const knowledgeEl = appEl.querySelector('[data-lib-knowledge]');
@@ -328,10 +321,6 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
 
   function syncSim() {
     const tier = normalizeDepth(appState.depth);
-    const meta = DEPTH_META[tier];
-    depthBadgeEl.className = `depth-badge depth-badge--${tier}`;
-    depthBadgeEl.textContent = meta.label;
-
     const result = entry.compute(simParams);
     renderTelemetry(telemetryEl, entry.getTelemetry(simParams, result));
     renderKnowledgePanel(knowledgeEl, entry.getKnowledge(simParams, result, tier), tier);
@@ -362,10 +351,10 @@ export function mountLibraryDetail(appEl, entryId, appState, registerDepthHandle
         ? `/* Pseudocode */\n${entry.pseudocode}\n\n/* C++17 */\n${entry.cpp}`
         : entry.cpp;
     copyText(source, appEl.ownerDocument).then(() => {
-      copyBtn.textContent = 'คัดลอกแล้ว ✓';
+      copyBtn.textContent = 'คัดลอกแล้ว';
       if (copyTimer) clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
-        copyBtn.textContent = 'คัดลอกโค้ด (Copy)';
+        copyBtn.textContent = 'คัดลอกโค้ด';
       }, 1800);
     });
   });

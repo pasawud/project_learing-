@@ -47,7 +47,7 @@ export const WAVES_PRESETS = [
   },
   {
     id: 'waves-challenge',
-    label: 'ภารกิจ: ตั้ง λ = 60 cm (v = 120 cm/s)',
+    label: 'ตั้ง λ = 60 cm (v = 120 cm/s)',
     description: 'โหมดคลื่น: ตั้งค่าให้ความยาวคลื่น λ = 60 cm พอดี เมื่อความเร็วคลื่น v = 120 cm/s',
     targetText: 'โหมดคลื่น: ตั้งค่าให้ความยาวคลื่น λ = 60 cm พอดี เมื่อความเร็วคลื่น v = 120 cm/s',
     isChallenge: true,

@@ -11,15 +11,15 @@ import './vex-iq-drivetrain.test.js';
 import './vex-iq-arm.test.js';
 import './vex-iq-pid.test.js';
 import './code-library.test.js';
+import './new-labs.test.js';
+import './learn.test.js';
 
 import { runSuite, assertEqual, assertTrue } from './assert.js';
 import { parseRoute } from '../src/main.js';
 import { DEPTH_TIERS } from '../src/core/depth.js';
 import {
-  LAB_CATEGORIES,
   LABS,
   getLabById,
-  filterLabsByCategory,
 } from '../src/labs/registry.js';
 import {
   LIBRARY_ENTRIES,
@@ -27,21 +27,13 @@ import {
 } from '../src/library/catalog.js';
 
 runSuite('Lab Registry Invariants', [
-  ['LAB_CATEGORIES defines all, engineering, science, and vex-iq entries', () => {
-    assertTrue(Array.isArray(LAB_CATEGORIES), 'LAB_CATEGORIES must be an array');
-    const ids = LAB_CATEGORIES.map((c) => c.id);
-    assertEqual(ids.join(','), 'all,engineering,science,vex-iq');
-    for (const cat of LAB_CATEGORIES) {
-      assertTrue(typeof cat.label === 'string' && cat.label.length > 0, `missing label on category ${cat.id}`);
-    }
-  }],
-  ['LABS registers all 7 labs with unique IDs and valid categories', () => {
-    assertEqual(LABS.length, 7);
+  ['LABS registers all 11 labs with unique IDs and valid categories', () => {
+    assertEqual(LABS.length, 11);
     const ids = LABS.map((lab) => lab.id);
     assertEqual(new Set(ids).size, LABS.length, 'lab IDs must be unique');
-    assertEqual(ids.join(','), 'gears,torque,hydraulics,waves,vex-iq-drivetrain,vex-iq-arm,vex-iq-pid');
+    assertEqual(ids.join(','), 'gears,torque,hydraulics,waves,beam,circuit,heat,logic,vex-iq-drivetrain,vex-iq-arm,vex-iq-pid');
 
-    const validCategories = new Set(['engineering', 'science', 'vex-iq']);
+    const validCategories = new Set(['engineering', 'science', 'structural', 'electrical', 'thermal', 'digital', 'vex-iq']);
     for (const lab of LABS) {
       assertTrue(validCategories.has(lab.category), `invalid category on ${lab.id}`);
       assertTrue(typeof lab.title === 'string' && lab.title.length > 0, `missing title on ${lab.id}`);
@@ -54,18 +46,13 @@ runSuite('Lab Registry Invariants', [
       assertTrue(typeof lab.render === 'function', `missing render on ${lab.id}`);
     }
   }],
-  ['getLabById and filterLabsByCategory resolve labs and handle unknown inputs safely', () => {
+  ['getLabById resolves labs and handles unknown inputs safely', () => {
     assertEqual(getLabById('gears')?.id, 'gears');
     assertEqual(getLabById('waves')?.id, 'waves');
     assertEqual(getLabById('unknown'), null);
     assertEqual(getLabById(''), null);
     assertEqual(getLabById(null), null);
 
-    assertEqual(filterLabsByCategory('all').length, 7);
-    assertEqual(filterLabsByCategory('engineering').length, 3);
-    assertEqual(filterLabsByCategory('science').length, 1);
-    assertEqual(filterLabsByCategory('vex-iq').length, 3);
-    assertEqual(filterLabsByCategory('nonexistent').length, 7);
   }],
   ['every lab has >= 3 presets including >= 1 challenge predicate and all 3 depth tiers', () => {
     for (const lab of LABS) {

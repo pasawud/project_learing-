@@ -7,9 +7,9 @@ import { COLORS, drawArrow, drawGrid, setupHiDPICanvas } from '../../core/canvas
 import { formatNumber } from '../../core/mathRender.js';
 
 const TAU = Math.PI * 2;
-const FONT_LABEL = '600 12px "IBM Plex Sans Thai", sans-serif';
-const FONT_BOLD = '700 12.5px "IBM Plex Sans Thai", sans-serif';
-const FONT_SMALL = '600 11px "IBM Plex Sans Thai", sans-serif';
+const FONT_LABEL = '600 12px "IBM Plex Sans Thai Looped", sans-serif';
+const FONT_BOLD = '700 12.5px "IBM Plex Sans Thai Looped", sans-serif';
+const FONT_SMALL = '600 11px "IBM Plex Sans Thai Looped", sans-serif';
 
 function clampNum(val, min, max) {
   return Math.min(max, Math.max(min, val));
@@ -52,9 +52,9 @@ function drawTopBar(ctx, width, result) {
   ctx.restore();
 
   // Right fluid badge
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : FONT_SMALL;
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : FONT_SMALL;
   const shortFluidName = result.fluidInfo.label.split(' (')[0];
-  const fluidText = `${shortFluidName} · ρ = ${result.fluidInfo.density} kg/m³`;
+  const fluidText = width < 480 ? shortFluidName : `${shortFluidName} · ρ = ${result.fluidInfo.density} kg/m³`;
   const fluidMetrics = ctx.measureText(fluidText);
   const rightW = Math.max(48, Math.min(availW - leftW - 8, fluidMetrics.width + (isNarrow ? 22 : 28)));
   const rightX = width - 12 - rightW;
@@ -159,14 +159,14 @@ function drawPressureGauge(ctx, cx, cy, radius, pressureKPa, cylFloorY, width) {
   ctx.fill();
 
   // Gauge caption & numeric pill
-  ctx.font = radius < 26 ? '600 9px "IBM Plex Sans Thai", sans-serif' : FONT_SMALL;
+  ctx.font = radius < 26 ? '600 9px "IBM Plex Sans Thai Looped", sans-serif' : FONT_SMALL;
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('ความดัน P', cx, cy + radius * 0.45);
 
   const readoutText = `${formatNumber(pressureKPa, 1)} kPa`;
-  ctx.font = radius < 26 ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : FONT_BOLD;
+  ctx.font = radius < 26 ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : FONT_BOLD;
   const pillH = radius >= 28 ? 20 : 17;
   const pillGap = radius >= 28 ? 22 : 19;
   const pillW = clampNum(ctx.measureText(readoutText).width + 14, 62, Math.max(68, width * 0.34));
@@ -455,7 +455,7 @@ export function renderHydraulicsLab(canvas, _state, result, animState = {}) {
   });
 
   ctx.save();
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : FONT_BOLD;
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : FONT_BOLD;
   ctx.fillStyle = COLORS.input;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -473,7 +473,7 @@ export function renderHydraulicsLab(canvas, _state, result, animState = {}) {
   });
 
   ctx.save();
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : FONT_BOLD;
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : FONT_BOLD;
   ctx.fillStyle = COLORS.output;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -482,7 +482,7 @@ export function renderHydraulicsLab(canvas, _state, result, animState = {}) {
 
   // Stroke displacement labels positioned clear of cylinder walls and canvas edges
   ctx.save();
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : FONT_LABEL;
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : FONT_LABEL;
   ctx.fillStyle = COLORS.input;
   ctx.textBaseline = 'middle';
   const leftLabelY = clampNum(neutralY + dx1Px * 0.5, cylTopY + 8, cylFloorY - 8);
@@ -506,7 +506,7 @@ export function renderHydraulicsLab(canvas, _state, result, animState = {}) {
 
   // Diameter labels safely underneath the U-tube
   const diamY = Math.min(height - 10, cylFloorY + pipeH + Math.round(clampNum(height * 0.045, 12, 18)));
-  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : FONT_LABEL;
+  ctx.font = isNarrow ? '600 10.5px "IBM Plex Sans Thai Looped", sans-serif' : FONT_LABEL;
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.ink;
   ctx.fillText(`d₁ = ${formatNumber(result.d1, 1)} cm`, x1, diamY);

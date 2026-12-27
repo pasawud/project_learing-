@@ -8,7 +8,7 @@ import { renderVexArm } from '../labs/vex-iq-arm/renderer.js';
 function drawBanner(ctx, width, text, borderColor = COLORS.input) {
   ctx.save();
   const isNarrow = width < 440;
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12px "IBM Plex Sans Thai Looped", sans-serif';
   const boxW = Math.min(width - 24, ctx.measureText(text).width + 20);
   const boxH = isNarrow ? 24 : 28;
 
@@ -50,7 +50,7 @@ function renderControlCanvas(ctx, width, height, _params, result) {
 
   // Title above top plot
   ctx.save();
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
@@ -88,7 +88,7 @@ function renderControlCanvas(ctx, width, height, _params, result) {
 
   // Bottom plot: Heading comparison (slew-gyro) OR Motor Output u(t)
   ctx.save();
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
@@ -210,7 +210,7 @@ function renderEncoderCanvas(ctx, width, height, _params, result) {
   ctx.arc(cx, cy, r + 8, -Math.PI / 2, endAngle);
   ctx.stroke();
 
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -246,7 +246,7 @@ function renderEncoderCanvas(ctx, width, height, _params, result) {
   ctx.textBaseline = 'middle';
   rows.forEach(([label, val], idx) => {
     const ry = cardY + rowGap * (idx + 0.7);
-    ctx.font = isNarrow ? '500 9.5px "IBM Plex Sans Thai", sans-serif' : '500 11px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '500 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '500 11px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.muted;
     ctx.fillText(label, cardX + 12, ry - 7);
     ctx.font = isNarrow ? '700 10.5px "JetBrains Mono", monospace' : '700 12.5px "JetBrains Mono", monospace';
@@ -309,7 +309,7 @@ function renderGearMathCanvas(ctx, width, height, _params, result) {
   const barW = cardW - 28;
   metrics.forEach((m, i) => {
     const y = cardY + 14 + i * rowH;
-    ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
@@ -369,7 +369,7 @@ function renderArcadeCanvas(ctx, width, height, _params, result) {
   ctx.arc(stickX, stickY, 7, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai", sans-serif' : '600 11px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 9.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 11px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -409,7 +409,7 @@ function renderArcadeCanvas(ctx, width, height, _params, result) {
   const barW = panelW - 24;
   bars.forEach((b, idx) => {
     const by = panelY + 18 + idx * (panelH * 0.45);
-    ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+    ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
