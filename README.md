@@ -1,45 +1,55 @@
-# SciEng Lab — ห้องทดลองวิศวกรรมและวิทยาศาสตร์
+# SciEng Lab: เรียนวิศวกรรมด้วยการลงมือลอง
 
-Interactive, zero-build engineering and science learning hub built with native ES2022 modules, HTML5 Canvas, and a 3-tier depth system (`ประถม`, `มัธยม`, `มหาลัย`).
+เว็บเรียนวิศวกรรมภาษาไทยสำหรับทุกวัย ทุกหัวข้อมีเครื่องจำลองที่ปรับค่าได้ บทเรียน และแบบทดสอบ
+แบ่งเป็นสามระดับ: **เริ่มต้น** (ไม่ใช้สูตร), **คำนวณ** (ระดับมัธยม) และ **เชิงลึก** (ระดับมหาวิทยาลัย)
 
-## Labs Included
+เป็น ES modules ล้วน ไม่มีขั้นตอน build ความคืบหน้าของผู้เรียนเก็บใน `localStorage` ของเบราว์เซอร์เท่านั้น
 
-### Engineering & Science
-- **Gears (`gears`)** — ระบบเฟืองและอัตราทด (2-gear & 3-gear-idler trains, speed, torque, power & efficiency)
-- **Torque & Levers (`torque`)** — แรงบิดและสมดุลคาน (wrench cross-product torque & dynamic balance beam)
-- **Fluid Pressure & Hydraulics (`hydraulics`)** — ความดันของไหลและไฮดรอลิก (Pascal's law press, mechanical advantage, work conservation)
-- **Waves & Pendulum (`waves`)** — คลื่นและการสั่นพ้อง (damped RK4 pendulum & transverse mechanical wave)
+## หัวข้อ
 
-### VEX IQ Robotics (Fundamental → Advanced)
-- **VEX IQ Drivetrain (`vex-iq-drivetrain`)** — ชุดขับเคลื่อนและอัตราทด VEX IQ (`12T–60T` gears, `200mm`/`250mm` wheels, 2 vs 4 motors, ramp load)
-- **VEX IQ Arm & Rubber Bands (`vex-iq-arm`)** — แขนกลและยางรัดช่วยยก VEX IQ (`12.7 mm` pitch arms, torque & rubber-band counterbalance)
-- **VEX IQ Autonomous PID (`vex-iq-pid`)** — ระบบควบคุมอัตโนมัติ VEX IQ (Time-based vs P vs discrete `20 ms` PID under low/normal/high friction)
+| หน่วย | หัวข้อ |
+| --- | --- |
+| แรงและเครื่องกล | `torque`, `gears`, `hydraulics` |
+| โครงสร้าง | `beam` |
+| ไฟฟ้าและดิจิทัล | `circuit`, `logic` |
+| ความร้อนและการสั่น | `heat`, `waves` |
+| หุ่นยนต์ VEX IQ | `vex-iq-drivetrain`, `vex-iq-arm`, `vex-iq-pid` |
 
-### Code & Formula Reference Library (`#/library`)
-- **Control & PID Patterns** — Open-Loop vs Bang-Bang, P & PD Control, Discrete PID + Anti-Windup & Deadband, Slew Rate Limiting & Gyro Heading Hold (`Pseudocode` & `C++17`)
-- **Engineering & Robotics Calculations** — Encoder Ticks/Degrees ↔ Distance, Compound Gear Ratio & Safe Stall Margin, Arm Gravity Torque & Rubber Band Assist, Arcade Drive Mixing & Desaturation (`Pseudocode` & `C++17`)
+นอกจากนี้มีคลังโค้ดและสูตร (`#/library`) 8 รายการ ทั้ง Pseudocode และ C++17
 
-## Running Locally
-
-Serve the repository over HTTP (required for ES modules):
+## เปิดใช้งานในเครื่อง
 
 ```bash
-python3 -m http.server 8000
+npm start
 ```
 
-Then open <http://localhost:8000/> in your browser.
+แล้วเปิด <http://localhost:8000/> (ใช้ Python 3 เป็นเซิร์ฟเวอร์ ไม่ต้อง `npm install`)
 
-## Running Unit Tests
-
-Headless unit tests via macOS JavaScriptCore (`jsc -m`):
+## เทสต์
 
 ```bash
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/core.test.js
-/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -m tests/physics.test.js
+npm test
 ```
 
-Or open `http://localhost:8000/tests/run.html` in a browser.
+หรือเปิด <http://localhost:8000/tests/run.html>
 
-## Deployment (GitHub Pages)
+## โครงสร้างโค้ด
 
-This project requires no build step (`node`/`npm` not required). Push the `main` branch and enable GitHub Pages from the repository root (`/`).
+- `src/labs/<id>/` เครื่องจำลอง: `physics.js` คำนวณ, `renderer.js` วาดภาพ, `index.js` ตัวควบคุมและภารกิจ
+- `src/learn/path.js` ลำดับหน่วยและหัวข้อ
+- `src/learn/lessons/` เนื้อหาบทเรียนและแบบทดสอบ
+- `src/learn/progress.js` ความคืบหน้าของผู้เรียน
+- `src/views/` หน้าแรก หน้าหัวข้อ และแบบทดสอบ
+- `src/library/` คลังโค้ดและสูตร
+- `vendor/katex/` KaTeX 0.16.11 (MIT) เก็บไว้ในโปรเจกต์เพื่อไม่ต้องพึ่ง CDN
+
+### เพิ่มหัวข้อใหม่
+
+1. สร้างแล็บใน `src/labs/<id>/` แล้วเพิ่มใน `src/labs/registry.js`
+2. เขียนบทเรียนใน `src/learn/lessons/` แล้วเพิ่มใน `LESSONS` และ `UNITS` ของ `src/learn/path.js`
+3. เพิ่มไอคอนใน `src/views/icons.js` และแก้รายชื่อแล็บใน `tests/physics.test.js`
+4. รัน `npm test` ซึ่งตรวจว่าทุกหัวข้อมีเนื้อหาครบสามระดับ
+
+## เผยแพร่ด้วย GitHub Pages
+
+เปิด GitHub Pages จากรากของ branch `main` ได้เลย

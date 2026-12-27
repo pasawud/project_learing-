@@ -24,7 +24,7 @@ function drawRoundedBox(ctx, x, y, w, h, radius) {
 function drawStatusBanner(ctx, width, text, tone = 'neutral') {
   ctx.save();
   const isNarrow = width < 440;
-  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai Looped", sans-serif' : '600 12px "IBM Plex Sans Thai Looped", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 24);
   const boxH = isNarrow ? 24 : 26;
@@ -163,7 +163,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
 
   // Angle label placed clear of vertical dashed line and string
   ctx.save();
-  ctx.font = '700 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '700 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.accent;
   const labelSide = theta >= 0 ? 1 : -1;
   ctx.textAlign = labelSide > 0 ? 'left' : 'right';
@@ -195,7 +195,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   // Swinging bob
   ctx.save();
   const grad = ctx.createRadialGradient(bobX - 4, bobY - 4, 2, bobX, bobY, bobRadius);
-  grad.addColorStop(0, '#818cf8');
+  grad.addColorStop(0, '#7d9be0');
   grad.addColorStop(1, COLORS.input);
   ctx.beginPath();
   ctx.arc(bobX, bobY, bobRadius, 0, TAU);
@@ -206,7 +206,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   ctx.stroke();
 
   ctx.fillStyle = COLORS.paper;
-  ctx.font = '700 11px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '700 11px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('m', bobX, bobY + 0.5);
@@ -214,7 +214,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
 
   // Left-side parameter summary card (clear of central swing area and trace graph)
   ctx.save();
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
@@ -239,7 +239,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   ctx.stroke();
 
   // Trace title placed cleanly above the plot box (never colliding with +theta0 or curve)
-  ctx.font = '700 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '700 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
@@ -270,7 +270,7 @@ function renderPendulumMode(ctx, width, height, result, animState) {
   ctx.setLineDash([]);
 
   // Y-axis tick labels in the left margin outside the plot box
-  ctx.font = '600 10px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 10px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -347,7 +347,7 @@ function renderWaveMode(ctx, width, height, result, animState) {
   ctx.setLineDash([]);
 
   // Y-axis amplitude reference label on the left
-  ctx.font = '600 10.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '600 10.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -438,7 +438,7 @@ function renderWaveMode(ctx, width, height, result, animState) {
   ctx.strokeStyle = COLORS.input;
   ctx.fillStyle = COLORS.input;
   ctx.lineWidth = 2;
-  const bracketFont = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  const bracketFont = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
 
   if (wavelength > WAVE_SPAN_CM) {
     // Only show (> สเกลจอ 240 cm) when wavelength actually exceeds WAVE_SPAN_CM
@@ -556,7 +556,7 @@ function renderWaveMode(ctx, width, height, result, animState) {
   ctx.lineTo(markerX + 5, markerEndY);
   ctx.stroke();
 
-  ctx.font = '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.textAlign = markerX > plotX + plotW - 85 ? 'right' : 'left';
   ctx.textBaseline = 'middle';
   const textOffsetX = markerX > plotX + plotW - 85 ? -8 : 8;
@@ -571,14 +571,14 @@ function renderWaveMode(ctx, width, height, result, animState) {
     color: COLORS.accent,
     lineWidth: isNarrow ? 2.2 : 2.6,
     headLength: isNarrow ? 7 : 9,
-    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai", sans-serif' : '600 12px "IBM Plex Sans Thai", sans-serif',
+    font: isNarrow ? '600 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '600 12px "IBM Plex Sans Thai Looped", sans-serif',
     label: `v = ${formatNumber(speed, 0)} cm/s`,
     labelOffset: { x: 0, y: isNarrow ? -10 : -12 },
   });
 
   // Bottom x-scale & explanatory legend
   ctx.save();
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.muted;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';

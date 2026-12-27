@@ -2,7 +2,7 @@
 // Declarative UI builders for lab controls, telemetry strips, presets, challenges, and knowledge cards.
 // Safe to import in headless JS environments (accesses document only when builder functions are called).
 
-import { DEPTH_META, normalizeDepth } from './depth.js';
+import { normalizeDepth } from './depth.js';
 import { escapeHtml, formatNumber, renderMath } from './mathRender.js';
 
 function isControlVisible(item, state, depth) {
@@ -214,10 +214,12 @@ function paramsMatchState(params, state) {
   return entries.length > 0 && entries.every(([key, val]) => state[key] === val);
 }
 
-export function renderPresets(container, presets = [], state = {}, onSelect = null) {
+export function renderPresets(container, presets = [], state = {}, onSelect = null, { solved = false, activeChallenge = null } = {}) {
   if (!container) return;
-  container.innerHTML = '';
+  // The list is rebuilt on every change, so put keyboard focus back where it was.
   const doc = container.ownerDocument;
+  const focused = [...container.querySelectorAll('.preset-btn')].indexOf(doc.activeElement);
+  container.innerHTML = '';
   const wrap = doc.createElement('div');
   wrap.className = 'preset-list';
 
@@ -225,18 +227,16 @@ export function renderPresets(container, presets = [], state = {}, onSelect = nu
     const btn = doc.createElement('button');
     btn.type = 'button';
     const isChallenge = Boolean(preset.isChallenge);
-    const isActive = !isChallenge && paramsMatchState(preset.params, state);
+    const isActive = isChallenge ? preset === activeChallenge : !activeChallenge && paramsMatchState(preset.params, state);
     btn.className = [
       'preset-btn',
       isChallenge ? 'preset-btn--challenge' : '',
       isActive ? 'is-active' : '',
     ].filter(Boolean).join(' ');
 
-    const tag = isChallenge ? '🎯 ท้าทาย' : '⚡ ตัวอย่าง';
-    btn.innerHTML = `
-      <span class="preset-tag">${tag}</span>
-      <span class="preset-title">${escapeHtml(preset.label)}</span>
-    `;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    const tag = isChallenge ? `<span class="preset-tag">${solved ? 'ภารกิจ (ทำสำเร็จแล้ว)' : 'ภารกิจ'}</span>` : '';
+    btn.innerHTML = `${tag}<span class="preset-title">${escapeHtml(preset.label)}</span>`;
 
     if (preset.description) {
       btn.title = preset.description;
@@ -252,6 +252,7 @@ export function renderPresets(container, presets = [], state = {}, onSelect = nu
   }
 
   container.appendChild(wrap);
+  if (focused >= 0) wrap.children[focused]?.focus({ preventScroll: true });
 }
 
 export function renderChallengeBanner(container, challenge, isPassed) {
@@ -264,13 +265,11 @@ export function renderChallengeBanner(container, challenge, isPassed) {
 
   container.hidden = false;
   const statusClass = isPassed ? 'challenge-banner--passed' : 'challenge-banner--pending';
-  const badgeText = isPassed ? 'ผ่านภารกิจแล้ว!' : 'ภารกิจท้าทาย';
-  const icon = isPassed ? '✓' : '◎';
+  const badgeText = isPassed ? 'ทำภารกิจสำเร็จ' : 'ภารกิจ';
   const text = challenge.targetText || challenge.description || challenge.label;
 
   container.innerHTML = `
     <div class="challenge-banner ${statusClass}" role="status" aria-live="polite">
-      <div class="challenge-icon" aria-hidden="true">${icon}</div>
       <div class="challenge-body">
         <div class="challenge-title">${escapeHtml(badgeText)}</div>
         <div class="challenge-desc">${escapeHtml(text)}</div>
@@ -282,7 +281,6 @@ export function renderChallengeBanner(container, challenge, isPassed) {
 export function renderKnowledgePanel(container, content, depth) {
   if (!container || !content) return;
   const tier = normalizeDepth(depth);
-  const meta = DEPTH_META[tier];
 
   const bulletsHtml = (content.bullets || []).length > 0
     ? `<ul class="knowledge-bullets">${content.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
@@ -308,7 +306,7 @@ export function renderKnowledgePanel(container, content, depth) {
   container.innerHTML = `
     <section class="knowledge-card knowledge-card--${escapeHtml(tier)}">
       <div class="knowledge-head">
-        <span class="depth-badge depth-badge--${escapeHtml(tier)}">${escapeHtml(meta.label)}</span>
+        <p class="knowledge-live">จากค่าที่คุณตั้งตอนนี้</p>
         <h3 class="knowledge-title">${escapeHtml(content.title || '')}</h3>
       </div>
       <p class="knowledge-summary">${escapeHtml(content.summary || '')}</p>

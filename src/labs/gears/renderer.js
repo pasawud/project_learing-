@@ -178,9 +178,9 @@ function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, w
   const isNarrow = width < 440 || compact;
   ctx.textBaseline = 'top';
 
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   const line1 = `${title} (${teeth} ฟัน)`;
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   const rpmSign = omega > 0 ? '+' : '';
   const rpmText = `${rpmSign}${formatNumber(omega, 1)} RPM`;
   const torqueText = Number.isFinite(torque) ? ` • ${formatNumber(torque, 1)} N·m` : '';
@@ -192,11 +192,11 @@ function drawGearLabel(ctx, { cx, bottomY, title, teeth, omega, torque, color, w
   const clampedY = Math.max(40, Math.min(maxLabelY, bottomY));
 
   ctx.textAlign = 'center';
-  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai", sans-serif' : '700 12px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '700 10.5px "IBM Plex Sans Thai Looped", sans-serif' : '700 12px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = color;
   ctx.fillText(line1, clampedX, clampedY);
 
-  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai", sans-serif' : '600 11.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 10px "IBM Plex Sans Thai Looped", sans-serif' : '600 11.5px "IBM Plex Sans Thai Looped", sans-serif';
   ctx.fillStyle = COLORS.ink;
   ctx.fillText(line2, clampedX, clampedY + (isNarrow ? 13 : 16));
   ctx.restore();
@@ -206,7 +206,7 @@ function drawStatusBanner(ctx, width, result) {
   ctx.save();
   const text = `อัตราทด i = ${formatNumber(result.ratio, 2)} : 1  •  ${result.directionLabel}`;
   const isNarrow = width < 440;
-  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai", sans-serif' : '600 12.5px "IBM Plex Sans Thai", sans-serif';
+  ctx.font = isNarrow ? '600 11px "IBM Plex Sans Thai Looped", sans-serif' : '600 12.5px "IBM Plex Sans Thai Looped", sans-serif';
   const metrics = ctx.measureText(text);
   const boxW = Math.min(width - 24, metrics.width + 24);
   const boxH = isNarrow ? 24 : 28;

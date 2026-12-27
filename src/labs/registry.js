@@ -6,22 +6,23 @@ import { gearsLab } from './gears/index.js';
 import { torqueLab } from './torque/index.js';
 import { hydraulicsLab } from './hydraulics/index.js';
 import { wavesLab } from './waves/index.js';
+import { beamLab } from './beam/index.js';
+import { circuitLab } from './circuit/index.js';
+import { heatLab } from './heat/index.js';
+import { logicLab } from './logic/index.js';
 import { vexIqDrivetrainLab } from './vex-iq-drivetrain/index.js';
 import { vexIqArmLab } from './vex-iq-arm/index.js';
 import { vexIqPidLab } from './vex-iq-pid/index.js';
-
-export const LAB_CATEGORIES = Object.freeze([
-  Object.freeze({ id: 'all', label: 'ทั้งหมด (All)' }),
-  Object.freeze({ id: 'engineering', label: 'วิศวกรรม (Engineering)' }),
-  Object.freeze({ id: 'science', label: 'วิทยาศาสตร์ (Science)' }),
-  Object.freeze({ id: 'vex-iq', label: 'VEX IQ (Robotics)' }),
-]);
 
 export const LABS = Object.freeze([
   gearsLab,
   torqueLab,
   hydraulicsLab,
   wavesLab,
+  beamLab,
+  circuitLab,
+  heatLab,
+  logicLab,
   vexIqDrivetrainLab,
   vexIqArmLab,
   vexIqPidLab,
@@ -32,11 +33,4 @@ export function getLabById(id) {
     return null;
   }
   return LABS.find((lab) => lab.id === id) ?? null;
-}
-
-export function filterLabsByCategory(category = 'all') {
-  if (category === 'engineering' || category === 'science' || category === 'vex-iq') {
-    return LABS.filter((lab) => lab.category === category);
-  }
-  return [...LABS];
 }

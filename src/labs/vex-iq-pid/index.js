@@ -11,7 +11,7 @@ export const vexIqPidLab = {
   title: 'ระบบควบคุมอัตโนมัติ VEX IQ (Gyro & PID)',
   subtitle: 'เปรียบเทียบเดินตามเวลา (Time-based) กับ P และ Discrete PID บนลูป 20 ms ภายใต้แรงเสียดทานสนามจริง',
   summaryByDepth: {
-    elementary: 'เข้าใจว่าทำไมหุ่นต้องใช้เซนเซอร์ชะลอความเร็วก่อนถึงเส้นชัยแทนการนับเวลาเดิน',
+    elementary: 'สอนหุ่นให้หยุดตรงเส้นด้วยการวัดระยะ',
     highschool: 'ทดลองจูน Kp, Ki, Kd และดูกราฟระยะทาง Overshoot และความแม่นยำในการหยุด',
     university: 'วิเคราะห์ Discrete-Time PID บนลูป 20 ms, Conditional Anti-Windup และ Coulomb Stiction',
   },

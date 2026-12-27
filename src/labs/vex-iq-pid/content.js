@@ -23,7 +23,7 @@ export const VEX_PID_PRESETS = [
   },
   {
     id: 'iq-pid-challenge',
-    label: 'ท้าทาย: จูน PID บนพรมหนืดเป้า 120 cm',
+    label: 'จูน PID บนพรมหนืดเป้า 120 cm',
     isChallenge: true,
     targetText: 'สลับเป็นโหมด PID บนพรมหนืด (High) เป้า ≥ 120 cm แล้วจูน Kp, Ki, Kd ให้เข้าเป้า |Error| ≤ 1.5 cm, Overshoot ≤ 5% ใน ≤ 3.5 s',
     params: { controlMode: 'p', targetCm: 120, kp: 3.6, ki: 0, kd: 0, frictionLevel: 'high' },

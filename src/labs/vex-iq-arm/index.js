@@ -11,7 +11,7 @@ export const vexIqArmLab = {
   title: 'แขนกลและยางรัดช่วยยก VEX IQ (Arm & Rubber Bands)',
   subtitle: 'ทดลองความยาวแขน (Pitch) อัตราทด และจำนวนยางรัดช่วยถ่วงน้ำหนักไม่ให้มอเตอร์ค้าง',
   summaryByDepth: {
-    elementary: 'เข้าใจเหตุผลที่แขนยาวต้องใช้เฟืองทดและยางรัดช่วยยกชิ้นงานของ VEX IQ',
+    elementary: 'ใช้เฟืองและยางรัดช่วยให้แขนหุ่นยกของหนัก',
     highschool: 'คำนวณทอร์กจากแขนหน่วย Pitch (12.7 mm) น้ำหนักชิ้นงาน และแรงช่วยจากยางรัด',
     university: 'วิเคราะห์ทอร์กสุทธิตามมุมยก θ และการจูน Counterbalance ไม่ให้ Over-banded',
   },
