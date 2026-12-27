@@ -13,6 +13,7 @@ import './vex-iq-pid.test.js';
 import './code-library.test.js';
 import './new-labs.test.js';
 import './learn.test.js';
+import './scenes3d.test.js';
 
 import { runSuite, assertEqual, assertTrue } from './assert.js';
 import { parseRoute } from '../src/main.js';

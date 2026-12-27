@@ -158,7 +158,28 @@ button { cursor: pointer; }
 .bench-try { padding: 18px; }
 [data-challenge-banner] { margin-top: auto; }
 .bench-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.lab-canvas { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.lab-canvas, .stage { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.lab-canvas[hidden], .stage[hidden], .view-tools[hidden] { display: none; }
+
+.view-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.view-switch, .view-tools { display: flex; gap: 6px; }
+.view-bar button { min-height: 40px; min-width: 40px; padding: 4px 12px; border: 2px solid var(--border-strong); border-radius: 8px; background: var(--surface); font-size: 0.95rem; font-weight: 500; line-height: 1.4; white-space: nowrap; }
+.view-bar button:hover { border-color: var(--enamel); }
+.view-switch button[aria-pressed='true'] { background: var(--enamel); border-color: var(--enamel); color: #fff; font-weight: 700; }
+.stage { position: relative; overflow: hidden; background: #eaf1ed; }
+.stage-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+/* pan-y keeps one-finger vertical swipes scrolling the page on phones. */
+.stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+.stage-canvas:active { cursor: grabbing; }
+.stage-canvas:focus-visible { outline-offset: -4px; }
+.stage-labels { position: absolute; inset: 0; pointer-events: none; }
+.stage-label { position: absolute; top: 0; left: 0; padding: 1px 8px; border-radius: 6px; background: rgb(255 255 255 / 0.9); color: var(--ink); font-size: 0.875rem; font-weight: 600; line-height: 1.55; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stage-label--input { color: var(--input); }
+.stage-label--output { color: #a93a06; }
+.stage-label--success { color: #0f6541; }
+.stage-label--danger { background: var(--wrong); color: #fff; }
+.view-hint { padding: 10px 18px; border-top: 1px solid var(--border); font-size: 0.95rem; line-height: 1.6; }
+.view-hint:empty { display: none; }
 
 .telemetry-grid { display: flex; flex-wrap: wrap; border-top: 1px solid var(--border); overflow: hidden; }
 .telemetry-card { flex: 1 1 160px; padding: 14px 18px; min-width: 0; box-shadow: 1px 1px 0 var(--border); }
@@ -320,6 +341,11 @@ button { cursor: pointer; }
   .topic { gap: 12px; padding: 12px 0; }
   .topic-icon { width: 46px; height: 46px; }
   .lab-canvas { aspect-ratio: 4 / 3; }
+  .stage { aspect-ratio: 1 / 1; }
+  .stage-label { padding: 0 6px; font-size: 0.75rem; }
+  .view-bar { padding: 10px; }
+  .view-tools { flex-wrap: wrap; gap: 4px; }
+  .view-bar button { min-width: 36px; padding: 4px 6px; font-size: 0.875rem; }
   .telemetry-card { flex-basis: 42%; padding: 12px 14px; }
   .bench-side { padding: 18px 16px 22px; }
   .code-panes--split { grid-template-columns: minmax(0, 1fr); }
